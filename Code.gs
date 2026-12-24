@@ -15,12 +15,14 @@ var HEAD = {
   Hours: ['יום','שעה','תשובות']
 };
 
+// חשוב: לא למיין ולא למחוק שורות בלשונית Users. מספר השורה הוא המזהה של המשתמש בכל שאר הלשוניות.
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(TZ);
   Object.keys(HEAD).forEach(function (n) {
     var sh = ss.getSheetByName(n);
     if (!sh) { sh = ss.insertSheet(n); sh.getRange(1, 1, 1, HEAD[n].length).setValues([HEAD[n]]).setFontWeight('bold'); sh.setFrozenRows(1); }
+    var extra = sh.getMaxColumns() - HEAD[n].length; if (extra > 0) sh.deleteColumns(HEAD[n].length + 1, extra);
   });
   var s = ss.getSheetByName('הגדרות');
   if (!s) {
@@ -52,7 +54,8 @@ function rnd_(n, abc) { var s = '', h = ''; while (s.length < n) { if (h.length 
 function user_(id) {
   id = String(id || ''); if (!/^u[a-z0-9]{24}$/.test(id)) fail_('nouser');
   var c = CacheService.getScriptCache(), r = +c.get('r' + id), s = sh_('Users'), hop = 0;
-  while (hop++ < 6) {
+  while (hop++ < 30) {
+    if (r && s.getRange(r, 1).getValue() !== id) r = 0;
     if (!r) {
       var l = s.getLastRow(); if (l < 2) fail_('nouser');
       var ids = s.getRange(2, 1, l - 1, 1).getValues(); r = 0;
@@ -74,6 +77,7 @@ function saveProg_(row, p, pv) {
 var API_ = {
   reg: function () {
     return lock_(15000, function () {
+      var rc = CacheService.getScriptCache(), rk = 'rg' + Math.floor(Date.now() / 36e5), rn = +rc.get(rk) || 0; if (rn >= 200) fail_('wait'); rc.put(rk, String(rn + 1), 3700);
       var s = sh_('Users'), n = s.getLastRow(); if (n > MAXU) fail_('full');
       var used = {}; if (n > 1) s.getRange(2, 2, n - 1, 1).getValues().forEach(function (r) { used[r[0]] = 1; });
       var nick, k = 0; do { nick = WORDS[Math.floor(Math.random() * WORDS.length)] + ' ' + (10 + Math.floor(Math.random() * (k++ > 60 ? 990 : 90))); } while (used[nick]);
@@ -88,27 +92,28 @@ var API_ = {
   },
   ev: function (q) {
     var u = user_(q.id), r = { id: u.id, nick: u.nick, pv: u.pv }, now = Date.now();
-    if (q.ev && q.ev.length) {
-      var ev = q.ev.slice(0, 150), j = JSON.stringify(ev); if (j.length > 40000) fail_('big');
-      sh_('Log').appendRow([now, u.row, String(q.d || '').slice(0, 12), +q.s || 0, j]);
+    if (Array.isArray(q.ev) && q.ev.length) {
+      if (!/^[a-z][a-z0-9]{0,11}$/.test(String(q.d))) fail_('dev');
+      var ev = q.ev.slice(0, 150).filter(function (e) { return Array.isArray(e) && e.length < 12 && e.every(function (x) { return x === null || typeof x === 'number' || (typeof x === 'string' && x.length < 60); }); }), j = JSON.stringify(ev); if (j.length > 40000) fail_('big');
+      sh_('Log').appendRow([now, u.row, String(q.d), Math.floor(+q.s) || 0, j]);
       sh_('Users').getRange(u.row, 4).setValue(now); r.s = +q.s || 0;
     }
     if (typeof q.p === 'string' && q.p.length <= PCOLS * CH) {
       lock_(10000, function () {
         var cur = +sh_('Users').getRange(u.row, 6).getValue() || 0;
-        if (cur !== (+q.pv || 0)) { r.conf = 1; r.p = prog_(u.row); r.pv = cur; }
+        if (cur !== (+q.pv || 0) || q.id !== u.id) { r.conf = 1; r.p = prog_(u.row); r.pv = cur; }
         else { saveProg_(u.row, q.p, cur + 1); r.pv = cur + 1; r.saved = 1; }
       });
     }
-    agg_((q.ev || []).some(function (e) { return e && e[0] === 'x'; }) && !CacheService.getScriptCache().get('ax')); CacheService.getScriptCache().put('ax', '1', 5);
+    try { var cc = CacheService.getScriptCache(), fx = Array.isArray(q.ev) && q.ev.some(function (e) { return e && e[0] === 'x'; }) && !cc.get('ax'); if (fx) cc.put('ax', '1', 3); agg_(fx); } catch (_) {}
     r.rank = rank_(u.row); return r;
   },
   board: function (q) {
-    var u = q.id ? user_(q.id) : null; agg_(false);
+    var u = q.id ? user_(q.id) : null; try { agg_(false); } catch (_) {}
     var T = table_(), per = q.per === 'a' ? 'a' : 'w', sub = String(q.sub || '*'), o = { m: [], w: week_(day_(Date.now())) };
     for (var m = 0; m < 5; m++) {
       var L = list_(T, per, sub, m), me = null;
-      if (u) for (var i = 0; i < L.length; i++) if (L[i][0] === u.row) me = { r: i + 1, v: L[i][1], up: i ? L[i - 1][1] : null };
+      if (u) for (var i = 0; i < L.length; i++) if (L[i][0] === u.row) { var up = i ? L[i - 1][1] : null, to = i; if (i) { while (to > 0 && L[to - 1][1] === up) to--; } me = { r: i + 1, v: L[i][1], up: up, to: to + 1 }; break; }
       var mine = u && T[per][u.row] && T[per][u.row][sub];
       o.m.push({ n: L.length, top: L.slice(0, 10).map(function (x) { return [T.n[x[0]], x[1], u && x[0] === u.row ? 1 : 0]; }), me: me, ex: mine ? mine[m === 3 ? 4 : 6] : 0 });
     }
@@ -129,13 +134,13 @@ var API_ = {
     var u = user_(id); return { id: u.id, nick: u.nick };
   },
   merge: function (q) {
-    var a = user_(q.from), b = user_(q.id); if (a.row === b.row) return { id: b.id, nick: b.nick };
     agg_(true);
     return lock_(25000, function () {
-      sh_('Users').getRange(a.row, 5).setValue(b.id);
+      var a = user_(q.from), b = user_(q.id), P = PropertiesService.getScriptProperties(); if (a.row === b.row) return { id: b.id, nick: b.nick };
+      P.setProperty('dirty', '1');
       var L = sh_('Log'), n = L.getLastRow();
       if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
-      rebuild_(a.row, b.row); CacheService.getScriptCache().remove('T');
+      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T');
       return { id: b.id, nick: b.nick };
     });
   },
@@ -151,7 +156,7 @@ var API_ = {
     var v = /^[a-z0-9]{40}$/.test(String(q.tok)) && PropertiesService.getScriptProperties().getProperty('t_' + q.tok);
     if (!v || +v.split('|')[0] < Date.now() || v.split('|')[1] !== hash_(pass_())) fail_('auth');
     agg_(true);
-    var U = rows_('Users'), n = {}; U.forEach(function (r, i) { if (!r[4]) n[i + 2] = [r[1], day_(+r[2]), +r[3]]; });
+    var us = sh_('Users'), ul = us.getLastRow(), U = ul > 1 ? us.getRange(2, 1, ul - 1, 5).getValues() : [], n = {}; U.forEach(function (r, i) { if (!r[4]) n[i + 2] = [r[1], day_(+r[2]), +r[3]]; });
     return { now: Date.now(), today: day_(Date.now()), users: n, days: rows_('Days'), exams: rows_('Exams').map(function (r) { return r.slice(1); }), qs: rows_('QS'), hours: rows_('Hours') };
   }
 };
@@ -171,10 +176,12 @@ function agg_(force) {
   var l = LockService.getScriptLock(); if (!l.tryLock(force ? 20000 : 50)) return;
   try {
     c.put('ag', '1', 20); var t0 = Date.now();
+    // 'dirty' = עדכון קודם נקטע באמצע: בונים הכול מחדש מהיומן
+    if (P.getProperty('dirty')) { ['Days', 'Exams', 'QS', 'Hours', 'UQ'].forEach(function (k) { var s = sh_(k), m = s.getMaxRows(); if (m > 1) s.getRange(2, 1, m - 1, HEAD[k].length).clearContent(); }); SpreadsheetApp.flush(); P.setProperty('ptr', '1'); P.deleteProperty('dirty'); }
     for (var k = 0; k < 8; k++) {
       var L = sh_('Log'), ptr = +P.getProperty('ptr') || 1, last = L.getLastRow(); if (last <= ptr) break;
-      var n = Math.min(400, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
-      play_(R, true); SpreadsheetApp.flush(); P.setProperty('ptr', String(ptr + n)); c.remove('T'); if (Date.now() - t0 > 15000) break;
+      var n = Math.min(2500, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
+      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T'); if (Date.now() - t0 > 15000) break;
     }
   } finally { l.releaseLock(); }
 }
@@ -192,7 +199,7 @@ function play_(R, full, tabs) {
     if (!us[u]) { var v = tabs ? ['', '', ''] : (u <= S.getMaxRows() ? S.getRange(u, 1, 1, 3).getValues()[0] : ['', '', '']), q = {}; String(v[1]).slice(1).split(',').forEach(function (z) { var p = z.split(':'); if (p[1]) q[p[0]] = +p[1]; }); us[u] = { q: q, d: v[2] ? JSON.parse(v[2]) : {} }; }
     var U = us[u], dev = r[2] || '-'; if (+r[3] && +r[3] <= (U.d[dev] || 0)) return; if (+r[3]) U.d[dev] = +r[3];
     var ev; try { ev = JSON.parse(r[4]); } catch (_) { return; }
-    ev.forEach(function (e) {
+    if (Array.isArray(ev)) ev.forEach(function (e) { try {
       if (!Array.isArray(e)) return;
       var t = +e[1]; if (!(t > r[0] - 60 * 864e5)) t = +r[0]; if (t > +r[0] + 3e5) t = +r[0];
       var dh = dh_(t), d = dh[0], w = week_(d), clean = function (x) { x = String(x || ''); return /^[A-Za-z][A-Za-z0-9_\-]{0,23}$/.test(x) ? x : ''; };
@@ -211,10 +218,10 @@ function play_(R, full, tabs) {
         var z = clean(e[2]), nq = num_(e[4], 0, 400), xs = num_(e[5], 0, 36000); if (!z || nq < 8 || xs < 2 * nq) return;
         var fk = u + '|' + z; X.push([t, d, u, z, num_(e[3], 0, 100), nq, xs, clean(e[6]) || 'XX', seenX[fk] ? 0 : 1]); seenX[fk] = 1;
       }
-    });
+    } catch (_) {} });
   });
   if (tabs) { tabs.X = X; } else { D.save(); if (full) { Q.save(); H.save(); } var xs_ = sh_('Exams'); put_(xs_, xs_.getLastRow() + 1, X, 9); }
-  Object.keys(us).forEach(function (u) { u = +u; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); var q = us[u].q, s = '~' + Object.keys(q).map(function (k) { return k + ':' + q[k]; }).join(','); S.getRange(u, 1, 1, 3).setValues([[u, s.length < 49900 ? s : s.slice(0, 49900).replace(/,[^,]*$/, ''), JSON.stringify(us[u].d)]]); });
+  Object.keys(us).forEach(function (u) { u = +u; var ds = Object.keys(us[u].d); while (ds.length > 25) delete us[u].d[ds.shift()]; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); var q = us[u].q, s = '~' + Object.keys(q).map(function (k) { return k + ':' + q[k]; }).join(','); S.getRange(u, 1, 1, 3).setValues([[u, s.length < 49900 ? s : s.slice(0, 49900).replace(/,[^,]*$/, ''), JSON.stringify(us[u].d)]]); });
 }
 function rebuild_(a, b) {
   var L = rows_('Log').slice(0, (+PropertiesService.getScriptProperties().getProperty('ptr') || 1) - 1).filter(function (r) { return +r[1] === b; });
@@ -229,7 +236,7 @@ function rebuild_(a, b) {
 function table_() {
   var c = CacheService.getScriptCache(), h = c.get('T'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
   var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {} }, al = {};
-  rows_('Users').forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
+  var us = sh_('Users'), ul = us.getLastRow(); if (ul > 1) us.getRange(2, 1, ul - 1, 5).getValues().forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
   var add = function (d, u, s, f) { if (!T.n[u]) return; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0]); }); }); };
   rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[5]; }); });
   rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
