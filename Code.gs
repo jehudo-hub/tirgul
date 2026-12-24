@@ -1,0 +1,245 @@
+/**
+ * תרגול בכירים: שרת הנתונים האנונימיים (שמות בדויים בלבד).
+ * ההרשאה מוגבלת לגיליון הזה בלבד.
+ * @OnlyCurrentDoc
+ */
+var TZ = 'Asia/Jerusalem', MAXU = 1500, PCOLS = 6, CH = 45000;
+var WORDS = ['מוניטור','קפנו','אמבו','בוז׳י','טובוס','ונפלון','סליין','טורניקט','פלסטר','סטטוסקופ','אמבולנס','סירנה','קטטר','אמפולה','דופק','סינוס','לרינגוסקופ','סקשן','מסכה','אלונקה','גלוקומטר','סטורציה','דפיברילטור','אינהלציה','פנס','מנתב','שסתום','ברז','עירוי','קסדה'];
+var HEAD = {
+  Users: ['id','כינוי','נוצר','פעיל לאחרונה','מוזג אל','גרסה','p1','p2','p3','p4','p5','p6'],
+  UQ: ['שורת משתמש','שאלות','מכשירים'],
+  Log: ['זמן','משתמש','מכשיר','מספר','אירועים'],
+  Days: ['יום','משתמש','נושא','תשובות','נקודות','שאלות שונות','שניות','ראשון','נקודות ראשון'],
+  Exams: ['זמן','יום','משתמש','מבחן','ציון','שאלות','שניות','נושא','פעם ראשונה'],
+  QS: ['שבוע','שאלה','גרסה','תשובות','נקודות','ראשון','נקודות ראשון','טעויות','שניות'],
+  Hours: ['יום','שעה','תשובות']
+};
+
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone(TZ);
+  Object.keys(HEAD).forEach(function (n) {
+    var sh = ss.getSheetByName(n);
+    if (!sh) { sh = ss.insertSheet(n); sh.getRange(1, 1, 1, HEAD[n].length).setValues([HEAD[n]]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  });
+  var s = ss.getSheetByName('הגדרות');
+  if (!s) {
+    s = ss.insertSheet('הגדרות', 0);
+    s.setRightToLeft(true);
+    s.getRange('A1:B1').setValues([['הסיסמה לדף הסטטיסטיקה (לפחות 6 תווים)', '']]);
+    s.getRange('A2').setValue('כותבים את הסיסמה בתא הצהוב. לא משתמשים בסיסמה של שום אתר אחר.');
+    s.getRange('B1').setNumberFormat('@').setBackground('#fff2a8');
+    s.setColumnWidth(1, 330); s.setColumnWidth(2, 220);
+  }
+}
+
+function sh_(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); }
+function rows_(n) { var s = sh_(n), l = s.getLastRow(); return l < 2 ? [] : s.getRange(2, 1, l - 1, HEAD[n].length).getValues(); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { return out_({ ok: 1 }); }
+function doPost(e) {
+  try {
+    var q = JSON.parse(e.postData.contents), f = API_[q.a];
+    if (!f || !Object.prototype.hasOwnProperty.call(API_, q.a)) return out_({ err: 'action' });
+    return out_(f(q));
+  } catch (x) { return out_({ err: String(x && x.code || x && x.message || x) }); }
+}
+function fail_(c) { var e = new Error(c); e.code = c; throw e; }
+function lock_(ms, f) { var l = LockService.getScriptLock(); if (!l.tryLock(ms)) fail_('busy'); try { var r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
+function rnd_(n, abc) { var s = '', h = ''; while (s.length < n) { if (h.length < 2) h = Utilities.getUuid().replace(/-/g, '').slice(0, 12); var v = parseInt(h.slice(0, 2), 16); h = h.slice(2); if (v < 256 - 256 % abc.length) s += abc[v % abc.length]; } return s; }
+
+/* ---------- users ---------- */
+function user_(id) {
+  id = String(id || ''); if (!/^u[a-z0-9]{24}$/.test(id)) fail_('nouser');
+  var c = CacheService.getScriptCache(), r = +c.get('r' + id), s = sh_('Users'), hop = 0;
+  while (hop++ < 6) {
+    if (!r) {
+      var l = s.getLastRow(); if (l < 2) fail_('nouser');
+      var ids = s.getRange(2, 1, l - 1, 1).getValues(); r = 0;
+      for (var i = 0; i < ids.length; i++) if (ids[i][0] === id) { r = i + 2; break; }
+      if (!r) fail_('nouser'); c.put('r' + id, String(r), 21600);
+    }
+    var v = s.getRange(r, 1, 1, 6).getValues()[0];
+    if (!v[4]) return { row: r, id: v[0], nick: v[1], pv: +v[5] || 0 };
+    id = v[4]; r = +c.get('r' + id);
+  }
+  fail_('nouser');
+}
+function prog_(row) { return sh_('Users').getRange(row, 7, 1, PCOLS).getValues()[0].map(function (x) { return String(x).slice(1); }).join(''); }
+function saveProg_(row, p, pv) {
+  var a = []; for (var i = 0; i < PCOLS; i++) { var k = p.slice(i * CH, i * CH + CH); a.push(k ? '~' + k : ''); }
+  sh_('Users').getRange(row, 6, 1, PCOLS + 1).setValues([[pv].concat(a)]);
+}
+
+var API_ = {
+  reg: function () {
+    return lock_(15000, function () {
+      var s = sh_('Users'), n = s.getLastRow(); if (n > MAXU) fail_('full');
+      var used = {}; if (n > 1) s.getRange(2, 2, n - 1, 1).getValues().forEach(function (r) { used[r[0]] = 1; });
+      var nick, k = 0; do { nick = WORDS[Math.floor(Math.random() * WORDS.length)] + ' ' + (10 + Math.floor(Math.random() * (k++ > 60 ? 990 : 90))); } while (used[nick]);
+      var id = 'u' + rnd_(24, 'abcdefghijkmnpqrstuvwxyz23456789'), t = Date.now();
+      s.appendRow([id, nick, t, t, '', 0]);
+      return { id: id, nick: nick };
+    });
+  },
+  get: function (q) {
+    var u = user_(q.id);
+    return { id: u.id, nick: u.nick, p: prog_(u.row), pv: u.pv, rank: rank_(u.row) };
+  },
+  ev: function (q) {
+    var u = user_(q.id), r = { id: u.id, nick: u.nick, pv: u.pv }, now = Date.now();
+    if (q.ev && q.ev.length) {
+      var ev = q.ev.slice(0, 150), j = JSON.stringify(ev); if (j.length > 40000) fail_('big');
+      sh_('Log').appendRow([now, u.row, String(q.d || '').slice(0, 12), +q.s || 0, j]);
+      sh_('Users').getRange(u.row, 4).setValue(now); r.s = +q.s || 0;
+    }
+    if (typeof q.p === 'string' && q.p.length <= PCOLS * CH) {
+      lock_(10000, function () {
+        var cur = +sh_('Users').getRange(u.row, 6).getValue() || 0;
+        if (cur !== (+q.pv || 0)) { r.conf = 1; r.p = prog_(u.row); r.pv = cur; }
+        else { saveProg_(u.row, q.p, cur + 1); r.pv = cur + 1; r.saved = 1; }
+      });
+    }
+    agg_((q.ev || []).some(function (e) { return e && e[0] === 'x'; }) && !CacheService.getScriptCache().get('ax')); CacheService.getScriptCache().put('ax', '1', 5);
+    r.rank = rank_(u.row); return r;
+  },
+  board: function (q) {
+    var u = q.id ? user_(q.id) : null; agg_(false);
+    var T = table_(), per = q.per === 'a' ? 'a' : 'w', sub = String(q.sub || '*'), o = { m: [], w: week_(day_(Date.now())) };
+    for (var m = 0; m < 5; m++) {
+      var L = list_(T, per, sub, m), me = null;
+      if (u) for (var i = 0; i < L.length; i++) if (L[i][0] === u.row) me = { r: i + 1, v: L[i][1], up: i ? L[i - 1][1] : null };
+      var mine = u && T[per][u.row] && T[per][u.row][sub];
+      o.m.push({ n: L.length, top: L.slice(0, 10).map(function (x) { return [T.n[x[0]], x[1], u && x[0] === u.row ? 1 : 0]; }), me: me, ex: mine ? mine[m === 3 ? 4 : 6] : 0 });
+    }
+    return o;
+  },
+  cls: function () {
+    var c = CacheService.getScriptCache(), h = c.get('cls'); if (h) return JSON.parse(h);
+    var w = week_(day_(Date.now())), pw = week_(day_(Date.now() - 7 * 864e5)), R = rows_('QS'), g = {};
+    R.forEach(function (r) { if (r[0] === w || r[0] === pw) { var x = g[r[0]] = g[r[0]] || {}; x = x[r[1]] = x[r[1]] || [0, 0]; x[0] += r[3]; x[1] += r[4]; } });
+    var pack = function (x) { return Object.keys(x || {}).map(function (k) { return [k, x[k][0], Math.round(x[k][1])]; }); };
+    var o = { w: pack(g[w]), p: pack(g[pw]) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls', j, 900); return o;
+  },
+  pair: function (q) { var u = user_(q.id), code = rnd_(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); CacheService.getScriptCache().put('pc' + code, u.id, 900); return { code: code }; },
+  use: function (q) {
+    var c = CacheService.getScriptCache(), k = String(q.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var f = +c.get('pf') || 0; if (f > 60) fail_('wait');
+    var id = k.length === 8 && c.get('pc' + k); if (!id) { c.put('pf', String(f + 1), 600); fail_('code'); }
+    var u = user_(id); return { id: u.id, nick: u.nick };
+  },
+  merge: function (q) {
+    var a = user_(q.from), b = user_(q.id); if (a.row === b.row) return { id: b.id, nick: b.nick };
+    agg_(true);
+    return lock_(25000, function () {
+      sh_('Users').getRange(a.row, 5).setValue(b.id);
+      var L = sh_('Log'), n = L.getLastRow();
+      if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
+      rebuild_(a.row, b.row); CacheService.getScriptCache().remove('T');
+      return { id: b.id, nick: b.nick };
+    });
+  },
+  login: function (q) {
+    var c = CacheService.getScriptCache(), f = +c.get('lf') || 0; if (f >= 12) fail_('wait');
+    var pw = pass_(); if (pw.length < 6) fail_('nopass');
+    if (String(q.pw || '').trim() !== pw) { c.put('lf', String(f + 1), 900); fail_('pw'); }
+    var t = rnd_(40, 'abcdefghijkmnpqrstuvwxyz23456789'), P = PropertiesService.getScriptProperties(), all = P.getProperties();
+    Object.keys(all).forEach(function (k) { if (k.indexOf('t_') === 0 && +all[k].split('|')[0] < Date.now()) P.deleteProperty(k); });
+    P.setProperty('t_' + t, (Date.now() + 90 * 864e5) + '|' + hash_(pw)); return { tok: t };
+  },
+  stat: function (q) {
+    var v = /^[a-z0-9]{40}$/.test(String(q.tok)) && PropertiesService.getScriptProperties().getProperty('t_' + q.tok);
+    if (!v || +v.split('|')[0] < Date.now() || v.split('|')[1] !== hash_(pass_())) fail_('auth');
+    agg_(true);
+    var U = rows_('Users'), n = {}; U.forEach(function (r, i) { if (!r[4]) n[i + 2] = [r[1], day_(+r[2]), +r[3]]; });
+    return { now: Date.now(), today: day_(Date.now()), users: n, days: rows_('Days'), exams: rows_('Exams').map(function (r) { return r.slice(1); }), qs: rows_('QS'), hours: rows_('Hours') };
+  }
+};
+function pass_() { return String(sh_('הגדרות').getRange('B1').getValue()).trim(); }
+function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
+
+/* ---------- time ---------- */
+var dc_ = {};
+function dh_(t) { var h = Math.floor(t / 18e5); return dc_[h] || (dc_[h] = Utilities.formatDate(new Date(t), TZ, 'yyyyMMdd|H').split('|').map(Number)); }
+function day_(t) { return dh_(t)[0]; }
+function week_(d) { var x = new Date(Date.UTC(Math.floor(d / 1e4), Math.floor(d / 100) % 100 - 1, d % 100)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.getUTCFullYear() * 1e4 + (x.getUTCMonth() + 1) * 100 + x.getUTCDate(); }
+
+/* ---------- aggregation: only new Log rows, at most once every 20 seconds ---------- */
+function agg_(force) {
+  var P = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();
+  if (!force && c.get('ag')) return;
+  var l = LockService.getScriptLock(); if (!l.tryLock(force ? 20000 : 50)) return;
+  try {
+    c.put('ag', '1', 20); var t0 = Date.now();
+    for (var k = 0; k < 8; k++) {
+      var L = sh_('Log'), ptr = +P.getProperty('ptr') || 1, last = L.getLastRow(); if (last <= ptr) break;
+      var n = Math.min(400, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
+      play_(R, true); SpreadsheetApp.flush(); P.setProperty('ptr', String(ptr + n)); c.remove('T'); if (Date.now() - t0 > 15000) break;
+    }
+  } finally { l.releaseLock(); }
+}
+function Tab_(name, keyN) { this.name = name; this.k = keyN; this.v = rows_(name); this.n0 = this.v.length; this.lo = 1e9; this.hi = -1; this.ix = {}; for (var i = 0; i < this.v.length; i++) this.ix[this.v[i].slice(0, keyN).join('|')] = i; }
+Tab_.prototype.row = function (key, zero) { var s = key.join('|'), i = this.ix[s]; if (i === undefined) { i = this.v.length; this.v.push(key.concat(zero)); this.ix[s] = i; } else if (i < this.n0) { this.lo = Math.min(this.lo, i); this.hi = Math.max(this.hi, i); } return this.v[i]; };
+Tab_.prototype.save = function () { var s = sh_(this.name), w = HEAD[this.name].length; if (this.hi >= 0) s.getRange(this.lo + 2, 1, this.hi - this.lo + 1, w).setValues(this.v.slice(this.lo, this.hi + 1)); if (this.v.length > this.n0) put_(s, this.n0 + 2, this.v.slice(this.n0), w); };
+function put_(s, at, v, w) { if (!v.length) return; var need = at + v.length - 1 - s.getMaxRows(); if (need > 0) s.insertRowsAfter(s.getMaxRows(), need + 200); s.getRange(at, 1, v.length, w).setValues(v); }
+function num_(x, a, b) { x = +x; return x >= a ? Math.min(x, b) : a; }
+
+function play_(R, full, tabs) {
+  var D = tabs ? tabs.D : new Tab_('Days', 3), Q = full ? new Tab_('QS', 3) : null, H = full ? new Tab_('Hours', 2) : null, X = [], us = {}, S = sh_('UQ'), seenX = {};
+  if (!tabs) rows_('Exams').forEach(function (r) { seenX[r[2] + '|' + r[3]] = 1; });
+  R.forEach(function (r) {
+    var u = +r[1]; if (!u) return;
+    if (!us[u]) { var v = tabs ? ['', '', ''] : (u <= S.getMaxRows() ? S.getRange(u, 1, 1, 3).getValues()[0] : ['', '', '']), q = {}; String(v[1]).slice(1).split(',').forEach(function (z) { var p = z.split(':'); if (p[1]) q[p[0]] = +p[1]; }); us[u] = { q: q, d: v[2] ? JSON.parse(v[2]) : {} }; }
+    var U = us[u], dev = r[2] || '-'; if (+r[3] && +r[3] <= (U.d[dev] || 0)) return; if (+r[3]) U.d[dev] = +r[3];
+    var ev; try { ev = JSON.parse(r[4]); } catch (_) { return; }
+    ev.forEach(function (e) {
+      if (!Array.isArray(e)) return;
+      var t = +e[1]; if (!(t > r[0] - 60 * 864e5)) t = +r[0]; if (t > +r[0] + 3e5) t = +r[0];
+      var dh = dh_(t), d = dh[0], w = week_(d), clean = function (x) { x = String(x || ''); return /^[A-Za-z][A-Za-z0-9_\-]{0,23}$/.test(x) ? x : ''; };
+      if (e[0] === 'q') {
+        var id = clean(e[2]), sub = clean(e[7]) || 'XX'; if (!id) return;
+        var pts = num_(e[4], 0, 100), sec = num_(e[6], 0, 600), first = !U.q[id], neu = !(U.q[id] >= w);
+        if (neu) U.q[id] = w;
+        var a = D.row([d, u, sub], [0, 0, 0, 0, 0, 0]); a[3]++; a[4] += pts; if (neu) a[5]++; a[6] += sec; if (first) { a[7]++; a[8] += pts; }
+        if (full) {
+          H.row([d, dh[1]], [0])[2]++;
+          var b = Q.row([w, id, clean(e[3]) || 'v'], [0, 0, 0, 0, '{}', 0]); b[3]++; b[4] += pts; if (first) { b[5]++; b[6] += pts; } b[8] += sec;
+          if (pts < 100 && e[5] != null && e[5] !== '') { var g = JSON.parse(b[7] || '{}'); String(e[5]).split(',').slice(0, 8).forEach(function (k) { if (/^[wm]?\d$/.test(k)) g[k] = (g[k] || 0) + 1; }); b[7] = JSON.stringify(g); }
+        }
+      } else if (e[0] === 't') { var s2 = clean(e[2]) || 'XX'; D.row([d, u, s2], [0, 0, 0, 0, 0, 0])[6] += num_(e[3], 0, 3600); }
+      else if (e[0] === 'x') {
+        var z = clean(e[2]), nq = num_(e[4], 0, 400), xs = num_(e[5], 0, 36000); if (!z || nq < 8 || xs < 2 * nq) return;
+        var fk = u + '|' + z; X.push([t, d, u, z, num_(e[3], 0, 100), nq, xs, clean(e[6]) || 'XX', seenX[fk] ? 0 : 1]); seenX[fk] = 1;
+      }
+    });
+  });
+  if (tabs) { tabs.X = X; } else { D.save(); if (full) { Q.save(); H.save(); } var xs_ = sh_('Exams'); put_(xs_, xs_.getLastRow() + 1, X, 9); }
+  Object.keys(us).forEach(function (u) { u = +u; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); var q = us[u].q, s = '~' + Object.keys(q).map(function (k) { return k + ':' + q[k]; }).join(','); S.getRange(u, 1, 1, 3).setValues([[u, s.length < 49900 ? s : s.slice(0, 49900).replace(/,[^,]*$/, ''), JSON.stringify(us[u].d)]]); });
+}
+function rebuild_(a, b) {
+  var L = rows_('Log').slice(0, (+PropertiesService.getScriptProperties().getProperty('ptr') || 1) - 1).filter(function (r) { return +r[1] === b; });
+  sh_('UQ').getRange(a, 1, 1, 3).clearContent(); sh_('UQ').getRange(b, 1, 1, 3).clearContent();
+  var D = { v: rows_('Days').filter(function (r) { return +r[1] !== a && +r[1] !== b; }) }, X = rows_('Exams').filter(function (r) { return +r[2] !== a && +r[2] !== b; });
+  var T = Object.create(Tab_.prototype); T.name = 'Days'; T.k = 3; T.v = D.v; T.n0 = 0; T.lo = 1e9; T.hi = -1; T.ix = {};
+  var tabs = { D: T }; play_(L, false, tabs); X = X.concat(tabs.X).sort(function (p, q) { return p[0] - q[0]; });
+  [['Days', T.v, 9], ['Exams', X, 9]].forEach(function (z) { var s = sh_(z[0]), l = s.getLastRow(); if (l > 1) s.getRange(2, 1, l - 1, z[2]).clearContent(); put_(s, 2, z[1], z[2]); });
+}
+
+/* ---------- leaderboard: per period, user and subject [sec, questions, exams, firstSum, firstN, allSum, allN] ---------- */
+function table_() {
+  var c = CacheService.getScriptCache(), h = c.get('T'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
+  var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {} }, al = {};
+  rows_('Users').forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
+  var add = function (d, u, s, f) { if (!T.n[u]) return; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0]); }); }); };
+  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[5]; }); });
+  rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
+  var j = JSON.stringify(T); if (j.length < 95000) c.put('T', j, 300); return T;
+}
+function list_(T, per, sub, m) {
+  var L = []; Object.keys(T[per]).forEach(function (u) {
+    var x = T[per][u][sub]; if (!x) return; var v = m < 3 ? x[m] : m === 3 ? (x[4] >= 3 ? Math.round(x[3] / x[4] * 10) / 10 : 0) : (x[6] >= 3 ? Math.round(x[5] / x[6] * 10) / 10 : 0);
+    if (v > 0) L.push([+u, v, x[1]]);
+  });
+  return L.sort(function (a, b) { return b[1] - a[1] || b[2] - a[2] || a[0] - b[0]; });
+}
+function rank_(row) { try { var L = list_(table_(), 'w', '*', 1); for (var i = 0; i < L.length; i++) if (L[i][0] === row) return [i + 1, L.length]; return [0, L.length]; } catch (_) { return [0, 0]; } }
