@@ -126,11 +126,11 @@ var API_ = {
     return o;
   },
   cls: function () {
-    var c = CacheService.getScriptCache(), h = c.get('cls'); if (h) return JSON.parse(h);
+    var c = CacheService.getScriptCache(), h = c.get('cls2'); if (h) return JSON.parse(h);
     var w = week_(day_(Date.now())), pw = week_(day_(Date.now() - 7 * 864e5)), R = rows_('QS'), g = {};
-    R.forEach(function (r) { if (r[0] === w || r[0] === pw) { var x = g[r[0]] = g[r[0]] || {}; x = x[r[1]] = x[r[1]] || [0, 0]; x[0] += r[3]; x[1] += r[4]; } });
+    R.forEach(function (r) { if (r[0] === w || r[0] === pw) { var x = g[r[0]] = g[r[0]] || {}; x = x[r[1]] = x[r[1]] || [0, 0]; x[0] += r[5]; x[1] += r[6]; } });
     var pack = function (x) { return Object.keys(x || {}).map(function (k) { return [k, x[k][0], Math.round(x[k][1])]; }); };
-    var o = { w: pack(g[w]), p: pack(g[pw]) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls', j, 900); return o;
+    var o = { w: pack(g[w]), p: pack(g[pw]) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls2', j, 900); return o;
   },
   pair: function (q) { var u = user_(q.id), code = rnd_(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); CacheService.getScriptCache().put('pc' + code, u.id, 900); return { code: code }; },
   use: function (q) {
@@ -146,7 +146,7 @@ var API_ = {
       P.setProperty('dirty', '1');
       var L = sh_('Log'), n = L.getLastRow();
       if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
-      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T2');
+      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T3');
       return { id: b.id, nick: b.nick };
     });
   },
@@ -187,7 +187,7 @@ function agg_(force) {
     for (var k = 0; k < 8; k++) {
       var L = sh_('Log'), ptr = +P.getProperty('ptr') || 1, last = L.getLastRow(); if (last <= ptr) break;
       var n = Math.min(2500, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
-      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T2'); if (Date.now() - t0 > 15000) break;
+      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T3'); if (Date.now() - t0 > 15000) break;
     }
   } finally { l.releaseLock(); }
 }
@@ -240,13 +240,13 @@ function rebuild_(a, b) {
 
 /* ---------- leaderboard: per period, user and subject [sec, questions, exams, firstSum, firstN, allSum, allN] ---------- */
 function table_() {
-  var c = CacheService.getScriptCache(), h = c.get('T2'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
+  var c = CacheService.getScriptCache(), h = c.get('T3'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
   var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {} }, al = {};
   var us = sh_('Users'), ul = us.getLastRow(); if (ul > 1) us.getRange(2, 1, ul - 1, 5).getValues().forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
   var add = function (d, u, s, f) { if (!T.n[u]) return; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]); }); }); };
-  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[5]; x[7] += r[7]; x[8] += r[8]; }); });
+  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[3]; x[7] += r[7]; x[8] += r[8]; }); });
   rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
-  var j = JSON.stringify(T); if (j.length < 95000) c.put('T2', j, 300); return T;
+  var j = JSON.stringify(T); if (j.length < 95000) c.put('T3', j, 300); return T;
 }
 function list_(T, per, sub, m) {
   var L = []; Object.keys(T[per]).forEach(function (u) {
