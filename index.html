@@ -389,7 +389,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 11:57</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 12:04</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -6288,11 +6288,11 @@ let secs=0;function begin(){secs=0;acc=0}
 function exam(z,g,n){if(z&&z.id&&!z.review&&n>=8)push(["x",Date.now(),z.id,g,n,secs,ZSUB[z.id]||"XX"]);secs=0;plan(400)}
 /* ----- כניסה ראשונה ----- */
 function page(html,cls){card.className="card"+(cls?" "+cls:"");anim("enter");card.innerHTML=html;window.scrollTo({top:0})}
-function welcome(){L("in",1);nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2><p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
+function welcome(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2><p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
   <button class="qcard main" id="wn"><span class="t">חדש כאן</span><span class="go">←</span><span class="m">מקבלים שם ומתחילים לתרגל</span></button>
   <button class="qcard" id="wh"><span class="t">כבר יש לי שם</span><span class="go">←</span><span class="m">התחלתי במכשיר אחר, ואני רוצה להמשיך עם אותו שם</span></button>
   <p class="msg" id="wm" role="status"></p></div>`);
-  $("#wn").addEventListener("click",async e=>{e.currentTarget.disabled=true;$("#wm").textContent="רגע, בוחרים לך שם…";try{await reg();reveal()}catch(_){$("#wm").textContent="אין חיבור לשרת כרגע. אפשר להתחיל לתרגל, והשם יגיע אחר כך.";setTimeout(hub,2200)}});
+  $("#wn").addEventListener("click",async e=>{L("in",1);e.currentTarget.disabled=true;$("#wm").textContent="רגע, בוחרים לך שם…";try{await reg();reveal()}catch(_){$("#wm").textContent="אין חיבור לשרת כרגע. אפשר להתחיל לתרגל, והשם יגיע אחר כך.";setTimeout(hub,2200)}});
   $("#wh").addEventListener("click",()=>link(true))}
 function reveal(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">השם שלך בטבלה</h2><p class="big">${esc(nick)}</p><p>השם יופיע למעלה בכל מסך. לחיצה עליו פותחת את טבלת המובילים.</p><p>כדאי לשמור עכשיו את הקישור האישי. איתו ממשיכים במכשיר אחר, ומחזירים את ההתקדמות אם מחליפים טלפון.</p>
   <div class="rowb"><a class="btn" target="_blank" rel="noopener" href="${waMe()}">שליחת הקישור לעצמי בוואטסאפ</a><button class="btn ghost" id="go1">להתחיל לתרגל ←</button></div></div>`);$("#go1").addEventListener("click",hub)}
