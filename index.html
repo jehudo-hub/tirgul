@@ -390,7 +390,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 22:38</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 25.12.2026, 00:41</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -3776,7 +3776,7 @@ function finish(){
     return `<div class="trow"><span class="name">${t}</span><span class="vials">${ids.map(i=>`<i class="tube ${cls(results[i])}"></i>`).join("")}</span><span class="pct">${p}%${slides?` · לחזור על ${slides}`:miss.length?` · ${miss.length===1?"שאלה אחת":miss.length+" שאלות"} לחזרה`:" · הכל נכון"}</span></div>`}).join("");
   const failed=QUESTIONS.filter((q,i)=>!(results[i]>=1));
   card.className="card center";anim("enter");
-  card.innerHTML=`<span class="label">${cur?cur.title:""}${retryMode?" · סבב תיקון":""}</span><div class="score">${g}</div><div class="passbadge ${ok?"ok":"no"}">${ok?"✓ עובר":"✗ לא עובר"} · ציון עובר 75</div><p>ציון מתוך 100 (${fmt(score)} מתוך ${n} נקודות)</p>${SFX.html(g)}<p>${line}</p>
+  card.innerHTML=`<span class="label">${cur?cur.title:""}${retryMode?" · סבב תיקון":""}</span><div class="score">${g}</div><div class="passbadge ${ok?"ok":"no"}">${ok?"✓ עובר":"✗ לא עובר"} · ציון עובר 75</div><p>ציון מתוך 100 (${fmt(score)} מתוך ${n} נקודות)</p>${SFX.html(g)}<p>${line}</p><div id="cmp" aria-live="polite"></div>
     ${failed.length?`<button class="btn big" id="retry">חזרו על ${failed.length} השאלות שנכשלתם בהן</button>`:`<p><b>עניתם נכון על הכל!</b></p>`}
     <div class="tray">${tray}</div>
     <div class="endbtns"><button class="btn ghost" id="again">סבב מלא מהתחלה ↺</button><button class="btn ghost" id="menu">חזרה לתפריט</button></div>`;
@@ -3784,7 +3784,7 @@ function finish(){
   $("#again").addEventListener("click",()=>start(cur?cur.ids.map(i=>byId[i]):QUESTIONS,cur?cur.title:""));
   $("#menu").addEventListener("click",backToMenu);
   SFX.run(g);if(prevG!=null&&g>prevG)setTimeout(()=>card.querySelector(".sfx-mon")&&SFX.toast(SFX.say("up")),3300);
-  window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+  window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});if(!retryMode)TG.cmp(cur,g,prevG==null,QUESTIONS);
 }
 $("#exit").addEventListener("click",backToMenu);{const tb=$("#autoTg");tb.textContent=autoLabel();tb.addEventListener("click",()=>toggleAuto(tb));}
 size();drawCells();
@@ -3948,6 +3948,8 @@ function cmHTML(m){
 @media(prefers-reduced-motion:reduce){.ku{transition:opacity .2s;transform:none}}
 .ku-n{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;margin-bottom:4px;padding:2px 11px 2px 13px;border-radius:99px;background:#e6c777;color:#1f1a08;font-size:.92rem;font-weight:500;line-height:1.5}.ku-n svg{width:15px;height:15px;flex:none}.ku-n strong{font-weight:800}.ku.mine .ku-n{background:#fff3cf}
 .did{color:var(--teal);font-weight:700}
+#cmp:empty{display:none}#cmp{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:4px 0 16px;text-align:start}#cmp h3{margin:0 0 10px;font-size:1rem;font-family:var(--f-display)}#cmp p{margin:8px 0 0;color:var(--muted);font-size:.93rem}
+.cb{display:grid;grid-template-columns:6.4em 1fr 2.2em;gap:10px;align-items:center;margin:7px 0;font-size:.93rem}.cb i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.cb u{display:block;height:100%;border-radius:6px;background:var(--muted)}.cb.me1 u{background:var(--teal)}.cb b{text-align:end;font-variant-numeric:tabular-nums}
 </style>
 <script>//---------------------------------------------------------------------
 //
@@ -6503,7 +6505,17 @@ function boot(){drawChip();const h=(location.hash||"").slice(1),clr=()=>{try{his
   if(on&&!id&&!L("in"))return welcome();
   DECKS.some(d=>d.id===h)?deck(h):hub();
   if(!on)return;if(!id)reg().catch(()=>{});else{pull();plan(4000)}}
-return{ans,begin,exam,secs:()=>secs,boot,stats,board,weakPage,link,get on(){return on},_:{L,S,B,send,state}};
+/* ----- השוואה לכיתה בסוף מבחן: תמיד לפי הסבב הראשון ----- */
+async function cmp(z,g,first,qs){const box=$("#cmp");if(!box||!on||!id||!z||!z.id||z.review||qs.length<8)return;const n=qs.length;let r=null;
+  try{if(out.length&&!busy)await send()}catch(_){}
+  try{r=await api({a:"cmp",id,z:z.id,n,g},20000)}catch(e){if(e.code==="action")try{const j=await api({a:"cls"},20000),m={};for(const w of[j.w,j.p])for(const[i,c,p]of w||[]){const x=m[i]=m[i]||[0,0];x[0]+=c;x[1]+=p}
+    const ok=qs.map(q=>m[q.id]).filter(x=>x&&x[0]>=3);if(ok.length>=n*.7)r={now:!first,me:g,avg:Math.round(ok.reduce((a,x)=>a+x[1]/x[0],0)/ok.length)}}catch(_){}}
+  if(!r||!box.isConnected)return;
+  const bar=(t,v,c)=>`<div class="cb ${c}"><span>${t}</span><i><u style="width:${Math.max(2,v)}%"></u></i><b>${v}</b></div>`;
+  if(r.avg==null){if(r.k==null)return;box.innerHTML=`<h3>ביחס לכיתה</h3><p>${r.k?"עוד מעט: צריך עוד כמה פותרים כדי להשוות.":"אתם הראשונים שפתרו את המבחן הזה!"}</p>`}
+  else box.innerHTML=`<h3>ביחס לכיתה${r.now?"":", בסבב הראשון"}</h3>${bar(r.now?"אתם, הפעם":"אתם",r.me,"me1")}${bar("ממוצע הכיתה",r.avg,"")}${r.now?"<p>ממוצע הכיתה הוא מהסבב הראשון.</p>":""}${r.k?`<p>${r.lt*2>=r.k?`הציון שלכם גבוה מהציון של ${r.lt===r.k?`כל ${r.k} האחרים שפתרו`:`${r.lt} מתוך ${r.k} שפתרו`}.`:`${r.k} אחרים כבר פתרו את המבחן הזה.`}</p>`:""}`;
+  box.classList.add("on")}
+return{cmp,ans,begin,exam,secs:()=>secs,boot,stats,board,weakPage,link,get on(){return on},_:{L,S,B,send,state}};
 })();
 const qsub=q=>QT[q.id].split("|")[0];
 addEventListener("hashchange",()=>{if(location.hash==="#stats")TG.stats();else if(/^#k=/.test(location.hash))location.reload()});

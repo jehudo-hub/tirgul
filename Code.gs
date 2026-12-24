@@ -138,6 +138,13 @@ var API_ = {
     try { agg_(false); } catch (_) {}
     var o = { f: feed_(), w: week_(day_(Date.now())) }, j = JSON.stringify(o); if (j.length < 90000) c.put('F1', j, 240); return o;
   },
+  cmp: function (q) { // השוואה לכיתה: הסבב הראשון של כל אחד, באותה גרסה של המבחן (אותו מספר שאלות)
+    var u = user_(q.id), z = String(q.z || ''), n = +q.n || 0, g = Math.max(0, Math.min(100, +q.g || 0)), F = {}; try { agg_(false); } catch (_) {}
+    rows_('Exams').forEach(function (r) { if (r[3] === z && +r[5] === n && (!F[r[2]] || r[0] < F[r[2]][0])) F[r[2]] = [+r[0], +r[4]]; });
+    var me = F[u.row] ? F[u.row][1] : g; delete F[u.row];
+    var k = Object.keys(F), o = { k: k.length, me: me }; if (k.length < 3) return o;
+    o.avg = Math.round(k.reduce(function (a, x) { return a + F[x][1]; }, 0) / k.length); o.lt = k.filter(function (x) { return F[x][1] < me; }).length; return o;
+  },
   pair: function (q) { var u = user_(q.id), code = rnd_(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); CacheService.getScriptCache().put('pc' + code, u.id, 900); return { code: code }; },
   use: function (q) {
     var c = CacheService.getScriptCache(), k = String(q.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
