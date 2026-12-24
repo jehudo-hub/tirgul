@@ -133,6 +133,11 @@ var API_ = {
     var pack = function (x) { return Object.keys(x || {}).map(function (k) { return [k, x[k][0], Math.round(x[k][1])]; }); };
     var o = { w: pack(g[w]), p: pack(g[pw]) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls2', j, 900); return o;
   },
+  feed: function () {
+    var c = CacheService.getScriptCache(), h = c.get('F1'); if (h) return JSON.parse(h);
+    try { agg_(false); } catch (_) {}
+    var o = { f: feed_(), w: week_(day_(Date.now())) }, j = JSON.stringify(o); if (j.length < 90000) c.put('F1', j, 240); return o;
+  },
   pair: function (q) { var u = user_(q.id), code = rnd_(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); CacheService.getScriptCache().put('pc' + code, u.id, 900); return { code: code }; },
   use: function (q) {
     var c = CacheService.getScriptCache(), k = String(q.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -268,3 +273,62 @@ function rk_(T, per, sub, min, row) {
 }
 function top3_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return { t: k.top.slice(0, 3), v: k.me ? k.me.v : 0, w: week_(day_(Date.now())) }; } catch (_) { return null; } }
 function rank_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return [k.me ? k.me.r : 0, k.n]; } catch (_) { return [0, 0]; } }
+
+/* ---------- פרגונים: רק דברים טובים, בשמות הבדויים. כל פריט: [סוג, כינוי, ערך, פרט נוסף, יום] ---------- */
+function feed_() {
+  var T = table_(), now = Date.now(), td = day_(now), yd = day_(now - 864e5), wk = T.wk, pw = week_(day_(now - 7 * 864e5)), F = [], U = {}, ord = {};
+  var put = function (k, u, v, x, d) { if (u && !T.n[u]) return; F.push([k, u ? T.n[u] : '', v, x || '', d || td]); };
+  var big = function (v, A) { var r = 0; A.forEach(function (a) { if (v >= a) r = a; }); return r; };
+  // יומן אחרון: רצפים, שעות ומי מתרגל עכשיו
+  var L = sh_('Log'), l = L.getLastRow(), n = Math.min(1200, l - 1), ev = [];
+  if (n > 0) L.getRange(l - n + 1, 1, n, 5).getValues().forEach(function (r) {
+    if (r[0] < now - 1728e5) return;
+    try { JSON.parse(r[4]).forEach(function (e) { if (!Array.isArray(e)) return; var t = +e[1]; if (!(t > now - 1728e5) || t > now + 3e5) return; if (e[0] === 'q') ev.push([t, +r[1], String(e[2]), +e[4], String(e[7])]); }); } catch (_) {}
+  });
+  ev.sort(function (a, b) { return a[0] - b[0]; });
+  var act = {}, tq = 0;
+  ev.forEach(function (e) {
+    var x = U[e[1]] = U[e[1]] || { c: {}, k: 0, best: 0, bd: 0, d: 0, s: {}, night: 0, dawn: 0 }, h = dh_(e[0]);
+    if (e[3] >= 100) { if (!x.c[e[2]]) { x.c[e[2]] = 1; x.k++; } if (x.k > x.best) { x.best = x.k; x.bd = h[0]; } } else { x.c = {}; x.k = 0; }
+    if (h[0] === td) { x.d++; tq++; if (e[4] && e[4] !== 'XX') x.s[e[4] === 'GA' || e[4] === 'GB' ? 'GE' : e[4]] = 1; if (h[1] >= 5 && h[1] < 8) x.dawn++; }
+    if ((h[0] === yd && h[1] >= 23) || (h[0] === td && h[1] < 4) || (h[0] === td && h[1] >= 23)) x.night++;
+    if (e[0] > now - 6e5) act[e[1]] = 1;
+  });
+  Object.keys(U).forEach(function (u) {
+    var x = U[u], b = big(x.best, [10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200]); if (b) put('run', +u, b, '', x.bd);
+    b = big(x.d, [30, 50, 75, 100, 150, 200, 300, 400, 500]); if (b) put('day', +u, b);
+    var ns = Object.keys(x.s).length; if (ns >= 3) put('mix', +u, ns);
+    if (x.night >= 10) put('owl', +u, x.night >= 20 ? 20 : 10); if (x.dawn >= 10) put('sun', +u, 10);
+  });
+  var an = Object.keys(act).filter(function (u) { return T.n[u]; }).length; if (an >= 2) put('now', 0, an);
+  // ימים: ימים ברצף, מצטיין השבוע שעבר, זמן, אבני דרך
+  var D = {}, PW = {}, cw = 0, cd = {}, cp = 0;
+  rows_('Days').forEach(function (r) { var d = +r[0], u = +r[1]; if (!T.n[u]) return; var x = D[u] = D[u] || {}; x[d] = (x[d] || 0) + r[3]; cd[d] = (cd[d] || 0) + r[3]; if (d >= wk) cw += r[3]; else if (d >= pw) { PW[u] = (PW[u] || 0) + r[3]; cp += r[3]; } });
+  Object.keys(D).forEach(function (u) { var x = D[u], t = now, k = 0; if (!(x[td] >= 5)) t -= 864e5; while (x[day_(t)] >= 5 && k < 90) { k++; t -= 864e5; } var b = big(k, [3, 4, 5, 6, 7, 10, 14, 21, 30, 45, 60, 90]); if (b) put('fire', +u, b); });
+  var top = function (O) { var b = 0, v = 0; Object.keys(O).forEach(function (u) { if (O[u] > v) { v = O[u]; b = +u; } }); return [b, v]; }, z = top(PW);
+  if (z[1] >= 30) put('champ', z[0], z[1], '', wk);
+  var q = rk_(T, 'w', '*', 0, 0), nm = function (x) { return x && x[0]; };
+  var nk = function (k, nick, v, x) { if (nick) F.push([k, nick, v, x || '', td]); };
+  if (q.top[0] && q.top[0][1] >= 20) nk('first', nm(q.top[0]), q.top[0][1]);
+  if (q.top[1] && q.top[0][1] >= 20 && q.top[0][1] - q.top[1][1] <= 15 && q.top[0][1] > q.top[1][1]) nk('close', nm(q.top[1]), q.top[0][1] - q.top[1][1], nm(q.top[0]));
+  var a = rk_(T, 'a', '*', 90, 0); if (a.top[0]) nk('avg', nm(a.top[0]), a.top[0][1]); if (a.top[1] && a.top[1][1] >= 85) nk('avg2', nm(a.top[1]), a.top[1][1]);
+  ['GE', 'AW', 'RE', 'CO', 'MA', 'CU', 'AT'].forEach(function (s) { var k = rk_(T, 'a', s, 30, 0); if (k.top[0] && k.top[0][1] >= 75) nk('sub', nm(k.top[0]), k.top[0][1], s); });
+  var M = {}; Object.keys(T.w).forEach(function (u) { var x = T.w[u]['*']; if (x) M[u] = x[0]; }); z = top(M); if (z[1] >= 1800) put('time', z[0], Math.floor(z[1] / 60));
+  Object.keys(T.a).forEach(function (u) { var x = T.a[u]['*'], w = T.w[u] && T.w[u]['*']; if (!x || !w) return; var b = big(x[7], [50, 100, 200, 300, 500, 750, 1000, 1500, 2000]); if (b && x[7] - w[7] < b) put('mile', +u, b, '', wk); });
+  // מבחנים ביומיים האחרונים
+  var best = {}, seen = {}, xw = {}; rows_('Exams').forEach(function (r) {
+    var u = +r[2], id = r[3], k = u + '|' + id, g = r[4], hot = r[0] > now - 1728e5, was = best[k];
+    if (T.n[u]) {
+      if (hot && r[5] >= 10) { if (g === 100) put('hund', u, 100, id, r[1]); else if (g >= 90 && r[5] >= 20) put('ace', u, g, id, r[1]); if (was !== undefined && g >= 75 && g - was >= 15 && g < 100) put('up', u, g - was, id, r[1]); if (!seen[id] && r[5] >= 20 && g >= 75) put('pio', u, g, id, r[1]); }
+      if (+r[1] >= wk && g >= 75) { xw[u] = xw[u] || {}; xw[u][id] = 1; }
+      best[k] = Math.max(was === undefined ? 0 : was, g);
+    }
+    seen[id] = 1;
+  });
+  Object.keys(xw).forEach(function (u) { var b = big(Object.keys(xw[u]).length, [3, 5, 7, 10, 15, 20, 30]); if (b) put('pass', +u, b, '', wk); });
+  // כל הכיתה
+  var b1 = big(cd[td] || tq, [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000]); if (b1) put('cday', 0, b1);
+  b1 = big(cw, [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000]); if (b1) put('cweek', 0, b1, '', wk);
+  if (cp >= 200 && cw > cp) put('crec', 0, cw - cp, '', wk);
+  return F.slice(0, 400);
+}
