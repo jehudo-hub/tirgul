@@ -390,7 +390,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 22:13</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 22:15</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -6370,8 +6370,13 @@ function weakTab(){const D=S.d,w=wk(D.today),pw=plus(w,-7),inP=r=>S.wp==="all"||
 function exTab(){const E={};S.d.exams.forEach(r=>{const x=E[r[2]]=E[r[2]]||{n:0,s:0,fn:0,fs:0,ok:0};x.n++;x.s+=r[3];if(r[7]){x.fn++;x.fs+=r[3];if(r[3]>=75)x.ok++}});const R=Object.entries(E).sort((a,b)=>a[1].fs/(a[1].fn||1)-b[1].fs/(b[1].fn||1));
   return R.length?`<p>מההתחלה ועד היום, מהמבחן הקשה לקל, לפי הציון בפעם הראשונה. ציון שמבוסס על פחות מ־5 מתרגלים מסומן בכוכבית.</p><table><tr><th>מבחן</th><th>פעמים שהושלם</th><th>ממוצע ראשון</th><th>עברו בפעם הראשונה</th><th>ממוצע כללי</th></tr>${R.map(([z,x])=>`<tr><td>${QUIZZES[z]?QUIZZES[z].title:ZOLD[z]?ZOLD[z]+" (מבחן ישן)":esc(z)}</td><td>${x.n}</td><td>${x.fn?Math.round(x.fs/x.fn)+(x.fn<5?"*":""):"-"}</td><td>${x.fn?Math.round(x.ok/x.fn*100)+"%":"-"}</td><td>${Math.round(x.s/x.n)}</td></tr>`).join("")}</table>`:`<p>עוד לא הושלמו מבחנים.</p>`}
 /* ----- מה כבר נפתר, גם כשהמבחנים מסודרים מחדש ----- */
+// מבחנים שהוחלפו בגרסה מורחבת עם אותו שם: הציון הקודם נשאר
+const PREV={gt_con:"ge_A",gt_tox:"ge_B",gt_dm:"ge_C",gt_cva:"ge_D",gt_epi:"ge_E",gt_syn:"ge_F"};
+bestOf=function(id){const b=store("best")||{};return b[id]!=null?b[id]:PREV[id]?b[PREV[id]]:undefined};
+lastOf=function(id){const l=store("last")||{};return l[id]||(PREV[id]?l[PREV[id]]:undefined)};
+const oldEx=()=>{const b=store("best")||{};return Object.keys(b).filter(k=>/^(ge_[xh]|gb_[xh])/.test(k))};
 quizRow=function(z,big){const b=bestOf(z.id),p=lastTxt(z.id,b),m=qs(),n=z.ids.filter(i=>m[i]).length;return`<button class="qcard${big?" main":""}" data-q="${z.id}"><span class="t">${z.title}${z.isNew&&!tried(z.id)&&!n?`<span class="tag new">חדש</span>`:""}${z.exam?`<span class="tag exam">בסגנון המבחן</span>`:""}</span><span class="go">←</span><span class="m">${z.ids.length} שאלות${z.src?` · ${z.src}`:""}${p}${!p&&n?`<br>עוד לא פתרתם את המבחן הזה. ${n===z.ids.length?"כל השאלות":n===1?"שאלה אחת":`${n} שאלות`} כבר ${n===1?"הייתה":"היו"} לכם במבחן קודם`:""}</span></button>`};
-const _db=deckBtn;deckBtn=function(d){const Z=d.main.concat(d.topics).filter(i=>QUIZZES[i]),k=Z.filter(i=>bestOf(i)!=null).length;return _db(d).replace(/<\/span><\/button>$/,k?`<br><b class="did">סיימתם ${k===1?"מבחן אחד":`${k} מבחנים`} מתוך ${Z.length}</b></span></button>`:"$&")};
+const _db=deckBtn;deckBtn=function(d){const Z=d.main.concat(d.topics).filter(i=>QUIZZES[i]),k=Z.filter(i=>bestOf(i)!=null).length;return _db(d).replace(/<\/span><\/button>$/,(k?`<br><b class="did">סיימתם ${k===1?"מבחן אחד":`${k} מבחנים`} מתוך ${Z.length}</b>`:"")+(d.id==="gbx"&&oldEx().length?`<br><b class="did">${oldEx().length===1?"ועוד מבחן אחד":`ועוד ${oldEx().length} מבחנים`} מלפני העדכון</b>`:"")+"</span></button>")};
 /* ----- פרגונים קופצים ----- */
 KU.sub(k=>SUB[k]||"");
 const kWho=x=>x.mine?`<span class="ku-n">${KU.who}<span>זה אתם!</span></span>`:x.n?`<span class="ku-n">${KU.who}<span>משתמש: <strong>${esc(x.n)}</strong></span></span>`:`<span class="ku-n"><span>כל הכיתה</span></span>`;
