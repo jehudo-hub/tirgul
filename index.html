@@ -389,7 +389,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 12:55</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 13:19</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -3383,7 +3383,7 @@ function deck(id){
   card.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tool;store("seen_"+t,1);({atanLearn,atanSim,flashStart})[t]()}));
   bindQuizzes();window.scrollTo({top:0});
 }
-function backToMenu(){if(started&&!FIN&&cur&&cur.id&&!retryMode){const done=results.filter(x=>x!==undefined).length;if(done)saveLast(cur.id,{part:done,n:QUESTIONS.length,d:Date.now()})}if(cur&&cur.weak)return TG.weakPage();if(cur&&cur.review)return reviewPage();curDeck?deck(curDeck.id):hub()}
+function backToMenu(){if(started&&!FIN&&cur&&cur.id&&!retryMode){const done=results.filter(x=>x!==undefined).length;if(done)saveLast(cur.id,{part:done,n:QUESTIONS.length,d:Date.now()})}if(cur&&cur.from)return cur.from();if(cur&&cur.review)return reviewPage();curDeck?deck(curDeck.id):hub()}
 
 /* ---------- 3D digestive journey (canvas sphere-impostor renderer, no libraries) ---------- */
 const D3=(()=>{
@@ -3947,6 +3947,22 @@ function cmHTML(m){
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn:not(.ghost){color:#06211e}:root:not([data-theme=light]) .up{color:#4cc77f}}:root[data-theme=dark] .btn:not(.ghost){color:#06211e}:root[data-theme=dark] .up{color:#4cc77f}
 .exit.back{min-height:44px;display:inline-flex;align-items:center}.lb .seg button,.sg button,.pv button{min-height:44px}.lb .ms button{min-height:46px}.pl summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 @media (max-width:480px){.cht text{font-size:13px}}@media (max-width:350px){.sg button{font-size:.8rem;padding:8px 1px}}
+
+.lb .ms{grid-template-columns:repeat(3,1fr)}.lb .ms button,.lb .ms button:nth-child(n+4){grid-column:auto}.lb .ex{color:var(--p);font-size:.95rem;line-height:1.5;border-inline-start:3px solid var(--g);padding-inline-start:12px}
+.lb details.sub summary{cursor:pointer;color:var(--g);font-weight:600;min-height:44px;display:flex;align-items:center;list-style:none;text-decoration:underline;text-underline-offset:4px}.lb details.sub summary::-webkit-details-marker{display:none}
+
+.lb section{display:flex;flex-direction:column;gap:14px;border-top:1px solid #ffffff26;padding-top:22px;margin-top:8px}.lb h3{margin:0;font-family:var(--f-display);font-size:1.25rem;font-weight:700;color:var(--p)}.lb section .ex{border:0;padding:0;color:var(--q);margin-top:-8px}
+.lb .emp{padding:18px 6px}.lb .fb{align-self:flex-start;background:none;border:1px solid #e6c77788;color:var(--g);font:inherit;font-weight:600;border-radius:10px;min-height:44px;padding:8px 18px;cursor:pointer}
+.sjs{display:flex;flex-direction:column}.sj{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:start;background:none;border:0;border-top:1px solid #ffffff17;color:var(--p);font:inherit;padding:13px 4px;cursor:pointer}.sj b{font-size:1.06rem}.sj .go{grid-row:1/4;grid-column:2;align-self:center;color:var(--g);font-size:1.5rem}.sj .l2,.sj .l3{grid-column:1;font-size:.92rem;color:var(--q)}.sj .l2 i{font-style:normal;color:var(--g);font-weight:600}.sj .l3{color:var(--p)}
+.btn.gold,:root[data-theme=dark] .btn.gold{background:var(--g);color:#1f1a08!important;align-self:stretch;min-height:48px;font-weight:700}
+
+.strip{width:100%;display:flex;flex-direction:column;gap:10px;background:linear-gradient(150deg,#0b2b2a,#14554d);border:1px solid #c9a65388;border-radius:16px;color:#f4ecd6;font:inherit;padding:13px 14px;cursor:pointer;text-align:start}
+.strip:focus-visible{outline:2px solid #c9a653;outline-offset:3px}.strip .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.strip .sh b{font-family:var(--f-display);font-size:1.02rem}.strip .sh span{color:#e6c777;font-size:.88rem;font-weight:600}
+.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.s3>span{display:grid;grid-template-columns:26px 1fr;column-gap:7px;align-items:center;min-width:0}.s3 i{grid-row:1/3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--f-display);font-weight:700;font-size:.9rem;color:#1d1a10}
+.s3 .m1{background:linear-gradient(145deg,#fff0bd,#d9a93a)}.s3 .m2{background:linear-gradient(145deg,#fbfdfe,#a9b8bf)}.s3 .m3{background:linear-gradient(145deg,#f6cfa9,#b87840)}
+.s3 .nm{font-weight:700;font-size:.9rem;line-height:1.2}.s3 small{font-size:.78rem;color:#b9d0cb}.s3 .mine .nm{color:#e6c777}.strip .sm,.strip .s0{font-size:.9rem;color:#dfe9e2}.strip .sm{border-top:1px solid #ffffff1f;padding-top:9px}
+.biglogo{width:112px;height:112px}
+.s3 i{grid-row:1}.s3>span{row-gap:5px}.s3 .nm{grid-column:1/-1;font-size:.88rem}.s3 small{font-size:.8rem}
 </style>
 <script>//---------------------------------------------------------------------
 //
@@ -6253,7 +6269,7 @@ const TG=(()=>{
 const L=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("tg_"+k)||"null");if(v===null)localStorage.removeItem("tg_"+k);else localStorage.setItem("tg_"+k,JSON.stringify(v))}catch(_){return null}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SUB={GB:"כלליים ב׳",GA:"כלליים א׳",AW:"נתיב אוויר",RE:"מצבי חירום נשימתיים",AT:"בדיקת אט״ן",CO:"אנמנזה, ורידי ופרמקולוגיה",MA:"מבואות",CU:"כלל החומר"};
-const on=!!API;let id=L("id"),nick=L("nick"),rank=L("rank"),pv=L("pv")||0,dev=L("dev"),seq=L("seq")||0;
+const on=!!API;let id=L("id"),nick=L("nick"),rank=L("rank"),tp=L("tp"),pv=L("pv")||0,dev=L("dev"),seq=L("seq")||0;
 if(!dev){dev="d"+Math.random().toString(36).slice(2,11);L("dev",dev)}
 const say=t=>{const e=$("#syncst");if(e)e.textContent=t};
 async function api(o,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||30000);
@@ -6263,7 +6279,9 @@ const chip=document.createElement("button");chip.type="button";chip.className="m
 function drawChip(){chip.classList.toggle("hidden",!nick);if(!nick)return;chip.innerHTML=`<b>${esc(nick)}</b><small>${rank&&rank[0]?`מקום ${rank[0]} השבוע`:"טבלת המובילים"}</small>`;chip.setAttribute("aria-label",`${nick}, פתיחת טבלת המובילים`)}
 let RET=null;function resumeQuiz(){const r=RET;RET=null;if(!r)return hub();nav(2,backToMenu);curDeck=r.curDeck;cur=r.cur;QUESTIONS=r.Q;results=r.res;score=r.score;idx=r.idx;retryMode=r.retry;FIN=r.FIN;started=true;$("#rack").classList.remove("hidden");$("#sub").textContent=cur?cur.title:"";if(results[idx]!==undefined)idx++;idx<QUESTIONS.length?render():finish()}
 chip.addEventListener("click",()=>{if(started&&QUESTIONS.length)RET={curDeck,cur,Q:QUESTIONS,res:results,score,idx,retry:retryMode,FIN};else if(!$(".lb"))RET=null;if(started&&!FIN&&cur&&cur.id&&!retryMode){const n=results.filter(x=>x!==undefined).length;if(n)saveLast(cur.id,{part:n,n:QUESTIONS.length,d:Date.now()})}clearInterval(timerId);board()});
-function setMe(j){let ch=false;if(j.id&&j.id!==id){id=j.id;L("id",id)}if(j.nick&&j.nick!==nick){nick=j.nick;L("nick",nick)}if(j.rank){rank=j.rank;L("rank",rank)}drawChip()}
+function setMe(j){let ch=false;if(j.id&&j.id!==id){id=j.id;L("id",id)}if(j.nick&&j.nick!==nick){nick=j.nick;L("nick",nick)}if(j.rank){rank=j.rank;L("rank",rank)}if(j.tp){tp=j.tp;L("tp",tp);const e=$("#tgb");if(e)e.innerHTML=strip()}drawChip()}
+function strip(){const T=tp&&tp.t||[],now=Date.now(),sun=new Date(now);sun.setHours(0,0,0,0);sun.setDate(sun.getDate()-sun.getDay());const ok=tp&&tp.w>=sun.getFullYear()*1e4+(sun.getMonth()+1)*100+sun.getDate(),X=ok?T:[];
+  return`<span class="sh"><b>הכי הרבה שאלות השבוע</b><span>לטבלה ›</span></span>${X.length?`<span class="s3">${X.map((x,i)=>`<span class="${x[2]?"mine":""}"><i class="m${i+1}">${x[3]}</i><small>${cnt(x[1],"שאלה אחת","שאלות")}</small><span class="nm">${esc(x[0])}</span></span>`).join("")}</span>`:`<span class="s0">השבוע עוד אין מובילים. המקום הראשון פנוי.</span>`}${X.length&&!X.some(x=>x[2])?`<span class="sm">${rank&&rank[0]&&tp.v?`אתם במקום ${rank[0]}, עם ${cnt(tp.v,"שאלה אחת","שאלות")}`:"עוד לא פתרתם שאלות השבוע"}</span>`:""}`}
 /* ----- זמן תרגול פעיל: נעצר אחרי דקה בלי פעולה ----- */
 let lastAct=Date.now(),acc=0,toolSub=null;["pointerdown","keydown","scroll","touchstart"].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{if(document.visibilityState!=="visible"||Date.now()-lastAct>60000)return;
@@ -6332,36 +6350,41 @@ async function join(nid){if(id===nid){L("in",1);return done()}
   L("in",1);pv=0;setMe(j);absorb(j.p);pv=j.pv;L("pv",pv);dirtyP=true;L("dp",1);plan(500);done()}
 async function waitIdle(){for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,500))}
 function done(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">המכשיר מחובר</h2><p class="big">${esc(nick||"")}</p><p>ההתקדמות מכל המכשירים נמצאת עכשיו גם כאן.</p><button class="btn" id="go1">לתרגול ←</button></div>`);$("#go1").addEventListener("click",hub)}
-/* ----- טבלת המובילים ----- */
-const MET=[["זמן תרגול","זמן"],["שאלות","שאלות"],["מבחנים","מבחנים"],["ממוצע בפעם הראשונה","ממוצע"],["ממוצע כללי","ממוצע"]];const ORD=["במקום הראשון","במקום השני","במקום השלישי","במקום הרביעי","במקום החמישי","במקום השישי","במקום השביעי","במקום השמיני","במקום התשיעי","במקום העשירי"];
-const B={m:1,per:"w",sub:"*",c:{},n:0};
-const dur=s=>{const m=Math.max(1,Math.round(s/60));return m<60?`${m} דק׳`:`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")} שע׳`};
-const val=(m,v)=>m===0?dur(v):m>2?String(v):v.toLocaleString("en-US");const cnt=(n,a,b)=>n===1?a:`${n} ${b}`;
-function board(){nav(1,()=>RET?resumeQuiz():hub());curDeck=null;cur=null;resetHeader("טבלת המובילים");drawBoard();loadBoard()}
-async function loadBoard(){const k=B.per+B.sub,n=++B.n;const c=B.c[k];if(c&&Date.now()-c.t<20000)return drawBoard();$(".lb")?.classList.add("ld");
-  try{if(id&&(out.length||pend)&&!busy)await send();const j=await api({a:"board",id,per:B.per,sub:B.sub});B.c[k]={t:Date.now(),j};if(k==="w*"&&j.m[1].me)setMe({rank:[j.m[1].me.r,j.m[1].n]});if(n===B.n&&$(".lb"))drawBoard()}catch(_){if(n===B.n&&$(".lb")){$(".lb").classList.remove("ld");const e=$("#lbb");if(e&&!B.c[k])e.innerHTML=`<p class="emp">אין חיבור כרגע. נסו שוב עוד רגע.</p>`;else if(e&&!$("#off"))e.insertAdjacentHTML("afterbegin",`<p class="nt" id="off">אין חיבור כרגע. אלה הנתונים מהפעם האחרונה.</p>`)}}}
-function drawBoard(){const c=B.c[B.per+B.sub],m=B.m;let h=`<p class="emp">טוענים את הטבלה…</p>`;
-  if(c){const t=c.j.m[m],me=t.me;if(!t.top.length)h=`<p class="emp">${m>2?"עוד אף אחד לא סיים כאן שלושה מבחנים.":"עוד אין כאן תוצאות."}<br>אפשר להיות ראשונים.</p>`;
-    else{const pd=i=>{const x=t.top[i];return x?`<div class="pd p${i+1}${x[2]?" mine":""}"><span class="nm">${esc(x[0])}${x[2]?"<em>זה אני</em>":""}</span><span class="md">${i+1}</span><div class="bx"><b>${val(m,x[1])}</b><small>${m>2?"ממוצע":m===1?"שאלות":m===2?"מבחנים":""}</small></div></div>`:"<span></span>"};
-      h=`<div class="pod">${pd(1)}${pd(0)}${pd(2)}</div><div class="lrs">${t.top.slice(3).map((x,i)=>row(i+4,x[0],x[1],x[2])).join("")}${me&&me.r>10?row(me.r,nick,me.v,1):""}</div>`}
-    if(id){let n="";if(me&&me.r===1)n="המקום הראשון שלכם. עכשיו רק לשמור עליו.";
-      else if(me){const d=me.up-me.v,to=me.to||me.r-1,pl=to<=10?ORD[to-1]:`במקום ${to}`;n=m>2&&d<=0?`תיקו עם מי ש${pl}.`:m===0?`עוד ${cnt(Math.floor(d/60)+1,"דקה אחת","דקות")} של תרגול, ואתם ${pl}.`:m===1?`עוד ${cnt(d+1,"שאלה אחת שעוד לא עניתם עליה השבוע","שאלות שעוד לא עניתם עליהן השבוע")}, ואתם ${pl}.`:m===2?`עוד ${cnt(d+1,"מבחן אחד","מבחנים")}, ואתם ${pl}.`:`ההפרש ממי ש${pl}: ${Math.round(d*10)/10} נקודות.`}
-      else if(m>2){const x=3-(t.ex||0);n=x>0?`הממוצע נכנס לטבלה אחרי 3 מבחנים. נשאר לסיים עוד ${cnt(x,"מבחן אחד","מבחנים")}.`:""}else n=m===2?"עוד אין לכם כאן תוצאה. מבחן אחד, ואתם בטבלה.":"עוד אין לכם כאן תוצאה. מתחילים לתרגל, ואתם בטבלה.";
-      if(n)h+=`<p class="nx">${n}</p>`}}
-  const o=Object.entries(SUB).map(([k,v])=>`<option value="${k}"${B.sub===k?" selected":""}>${v}</option>`).join("");
-  const html=`<div class="lb"><button class="exit back" id="home">${RET?"→ חזרה לשאלון":"→ כל המצגות"}</button><div class="hd"><h2>טבלת המובילים</h2><div class="seg" role="group" aria-label="תקופה"><button data-p="w" aria-pressed="${B.per==="w"}">השבוע</button><button data-p="a" aria-pressed="${B.per==="a"}">מההתחלה</button></div></div>
-   <div class="ms" role="group" aria-label="סוג התחרות">${[1,2,0,3,4].map(i=>`<button data-m="${i}" aria-pressed="${i===m}">${MET[i][0]}</button>`).join("")}</div><select id="bs" aria-label="נושא"><option value="*">כל הנושאים</option>${o}</select>
-   <div id="lbb" aria-live="polite" style="display:flex;flex-direction:column;gap:14px">${h}</div>
-   <p class="nt">${["נספר רק זמן פעיל. אחרי דקה בלי פעולה השעון נעצר.","כל שאלה נספרת פעם אחת בכל שבוע.","כל מבחן נספר פעם אחת ביום.","הציון בפעם הראשונה שפותרים כל מבחן, החל מ־3 מבחנים.","כל המבחנים, כולל פעמים חוזרות, החל מ־3 מבחנים."][m]}${B.per==="w"?" הטבלה השבועית מתאפסת בכל יום ראשון.":""}</p></div>`;
-  if($(".lb")){card.innerHTML=html}else page(html);
-  $("#home").addEventListener("click",()=>RET?resumeQuiz():hub());card.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{B.per=b.dataset.p;drawBoard();loadBoard()}));card.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{B.m=+b.dataset.m;drawBoard()}));$("#bs").addEventListener("change",e=>{B.sub=e.target.value;drawBoard();loadBoard()})}
-const row=(n,a,v,me)=>`<div class="lr${me?" mine":""}"><span class="n">${n}</span><span class="nm">${esc(a)}${me?"<em>זה אני</em>":""}</span><span class="v">${val(B.m,v)}</span></div>`;
+/* ----- טבלת המובילים: מסך אחד בלי סינונים ----- */
+const LBO=["GB","GA","CU","AW","RE","CO","MA","AT"],B={d:null,t:0,sub:null,off:false};const cnt=(n,a,b)=>n===1?a:`${n} ${b}`;
+const AVG="הממוצע מראה על כמה שאלות מתוך 100 עניתם נכון כבר בתשובה הראשונה.";
+const TOT={};BANK.forEach(q=>{const k=QT[q.id].split("|")[0];TOT[k]=(TOT[k]||0)+1});
+function board(){B.sub=null;curDeck=null;cur=null;resetHeader("טבלת המובילים");drawBoard();loadBoard()}
+async function loadBoard(){if(B.d&&Date.now()-B.t<20000)return;
+  try{if(id&&(out.length||pend)&&!busy)await send();B.d=await api({a:"lb",id});B.t=Date.now();B.off=false;if(B.d.q)setMe({rank:[B.d.q.me?B.d.q.me.r:0,B.d.q.n]})}catch(_){B.off=true}if($(".lb"))drawBoard(true)}
+const lrow=(r,n,v,me)=>`<div class="lr${me?" mine":""}"><span class="n">${r}</span><span class="nm">${esc(n)}${me?"<em>אתם</em>":""}</span><span class="v">${v}</span></div>`;
+function upQ(k){const m=k.me;if(!m)return k.n?"עוד לא פתרתם שאלות השבוע. שאלה אחת, ואתם בטבלה.":"";if(m.r===1)return"אתם במקום הראשון השבוע.";return`עוד ${cnt(m.upv-m.v,"שאלה אחת שלא פתרתם השבוע","שאלות שלא פתרתם השבוע")}, ואתם במקום ${m.upr}.`}
+function upA(k,sub){const m=k.me,[n,p]=k.my,min=sub?30:90,where=sub?" בנושא":"",left=(sub?TOT[sub]:BANK.length)-n;
+  if(!m){if(!n)return sub?"עוד לא פתרתם שאלות בנושא הזה.":"אחרי 90 שאלות שונות תיכנסו לטבלה.";return`עוד ${cnt(min-n,"שאלה חדשה אחת","שאלות חדשות")}${where}, ואתם בטבלה.`}
+  if(m.r===1)return`אתם במקום הראשון${where}.`;let x=1;while(x<=30&&Math.round((p+100*x)/(n+x))<m.upv)x++;
+  return x>30||x>left?`במקום שמעליכם הממוצע הוא ${m.upv}.`:`עוד ${x===1?"תשובה נכונה אחת על שאלה חדשה":`${x} תשובות נכונות ברצף על שאלות חדשות`}${where}, ואתם במקום ${m.upr}.`}
+const nxt=t=>t?`<p class="nx">${t}</p>`:"";
+function full(k,avg){const L=k.top.map(x=>lrow(x[3],x[0],avg?x[1]:x[1].toLocaleString("en-US"),x[2]));if(k.me&&!k.top.some(x=>x[2]))L.push(lrow(k.me.r,nick,k.me.v,1));return`<div class="lrs">${L.join("")}</div>`}
+function drawBoard(keep){const D=B.d,s=B.sub,y=scrollY;let h;const bk=(t)=>`<button class="exit back" id="home">${t}</button>`,off=B.off?`<p class="nt">אין חיבור כרגע.${D?" אלה הנתונים מהפעם האחרונה.":" נסו שוב עוד רגע."}</p>`:"";
+  if(!D)h=`${bk(RET?"→ חזרה לשאלון":"→ כל המצגות")}<h2>טבלת המובילים</h2>${off||`<p class="emp">טוענים את הטבלה…</p>`}`;
+  else if(!s){const q=D.q,a=D.a,pd=i=>{const x=q.top[i];return x?`<div class="pd p${i+1}${x[2]?" mine":""}"><span class="nm">${esc(x[0])}${x[2]?"<em>אתם</em>":""}</span><span class="md">${x[3]}</span><div class="bx"><b>${x[1]}</b><small>${x[1]===1?"שאלה":"שאלות"}</small></div></div>`:"<span></span>"};
+    const subs=LBO.map(c=>{const k=D.s[c],t=k.top[0],m=k.me,[n]=k.my;return`<button class="sj" data-s="${c}"><b>${SUB[c]}</b><span class="go">›</span><span class="l2">${m&&m.r===1?`<i>אתם במקום הראשון, ממוצע ${m.v}</i>`:t?`מקום ראשון: ${esc(t[0])}, ממוצע ${t[1]}`:"עוד אין מקום ראשון"}</span>${m&&m.r===1?"":`<span class="l3">אתם: ${m?`מקום ${m.r}, ממוצע ${m.v}`:n?`עוד ${cnt(30-n,"שאלה חדשה אחת","שאלות חדשות")}, ואתם בטבלה`:"עוד לא התחלתם"}</span>`}</button>`}).join("");
+    h=`${bk(RET?"→ חזרה לשאלון":"→ כל המצגות")}<h2>טבלת המובילים</h2>${off}
+     <section><h3>הכי הרבה שאלות השבוע</h3><p class="ex">כל שאלה נספרת פעם אחת בשבוע. מתחילים מחדש בכל יום ראשון.</p>${q.n?`<div class="pod">${pd(1)}${pd(0)}${pd(2)}</div>`:`<p class="emp">השבוע רק התחיל, ועוד אין מובילים.</p>`}${q.me&&!q.top.slice(0,3).some(x=>x[2])?`<div class="lrs">${lrow(q.me.r,nick,cnt(q.me.v,"שאלה אחת","שאלות"),1)}</div>`:""}${nxt(upQ(q))}${q.n>3?`<button class="fb" data-s="Q">לטבלה המלאה</button>`:""}</section>
+     <section><h3>הממוצע הכי גבוה</h3><p class="ex">${AVG}</p>${a.n?`<div class="lrs">${a.top.slice(0,3).map(x=>lrow(x[3],x[0],x[1],x[2])).join("")}${a.me&&!a.top.slice(0,3).some(x=>x[2])?lrow(a.me.r,nick,a.me.v,1):""}</div>`:`<p class="emp">עוד אין מובילים. נכנסים לטבלה אחרי 90 שאלות שונות.</p>`}${a.n||a.my[0]?nxt(upA(a)):""}${a.n>3?`<button class="fb" data-s="A">לטבלה המלאה</button>`:""}</section>
+     <section><h3>הממוצע הכי גבוה בכל נושא</h3><p class="ex">לחצו על נושא כדי לראות את הטבלה שלו.</p><div class="sjs">${subs}</div></section>`}
+  else{const isQ=s==="Q",isA=s==="A",k=isQ?D.q:isA?D.a:D.s[s];
+    h=`${bk("→ טבלת המובילים")}<h2>${isQ?"הכי הרבה שאלות השבוע":isA?"הממוצע הכי גבוה":SUB[s]}</h2>${isQ||isA?"":`<h3>הממוצע הכי גבוה בנושא</h3>`}${off}<p class="ex">${isQ?"כל שאלה נספרת פעם אחת בשבוע. מתחילים מחדש בכל יום ראשון.":`${AVG} נכנסים לטבלה אחרי ${isA?"90 שאלות שונות":"30 שאלות שונות בנושא"}.`}</p>${k.n?full(k,!isQ):`<p class="emp">${isA?"עוד אין מובילים.":"עוד אין מובילים בנושא. המקום הראשון פנוי."}</p>`}${nxt(isQ?upQ(k):upA(k,isA?null:s))}<button class="btn gold" id="lbp">${isQ||isA?"לתרגול":"לתרגול בנושא"}</button>`}
+  const html=`<div class="lb${s?" dt":""}">${h}</div>`;if(keep&&$(".lb")){card.innerHTML=html;scrollTo({top:y})}else page(html);
+  if(s){nav(2,()=>{B.sub=null;drawBoard()});$("#home").addEventListener("click",()=>{B.sub=null;nav(1,()=>RET?resumeQuiz():hub());drawBoard()});$("#lbp").addEventListener("click",()=>{if(s==="Q"||s==="A")return hub();const m=qs(),sc=i=>m[i]?(m[i][0]<100?1:2):0,ids=shuffle(BANK.filter(q=>QT[q.id].split("|")[0]===s).map(q=>q.id)).sort((x,y)=>sc(x)-sc(y)).slice(0,20);RET=null;startReview(ids,"תרגול: "+SUB[s]);cur.from=()=>{B.t=0;board()}})}
+  else{nav(1,()=>RET?resumeQuiz():hub());$("#home").addEventListener("click",()=>RET?resumeQuiz():hub())}
+  card.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{B.sub=b.dataset.s;drawBoard()}))}
 /* ----- מה כדאי לי לחזק ----- */
 function topics(list,min){const T={};list.forEach(([k,n,p])=>{const q=byId[k];if(!q)return;const t=QT[k];const x=T[t]=T[t]||{t,n:0,p:0,s:new Set()};x.n+=n;x.p+=p});return Object.values(T).filter(x=>x.n>=min).map(x=>({...x,g:Math.round(x.p/x.n)})).sort((a,b)=>a.g-b.g)}
 const tn=t=>t.split("|")[1],tsub=t=>SUB[t.split("|")[0]]||"";
 function weakPage(){nav(1,hub);curDeck=null;cur=null;resetHeader("מה כדאי לי לחזק");const m=qs(),W=topics(Object.entries(m).map(([k,v])=>[k,1,v[0]]),6).filter(x=>x.g<85).slice(0,3);
   const any=topics(Object.entries(m).map(([k,v])=>[k,1,v[0]]),6).length;page(`<div class="pl"><button class="exit back" id="home">→ כל המצגות</button><h2 class="dtitle">הנושאים שכדאי לכם לחזק</h2>${W.length?`<p>לפי התשובה האחרונה שלכם בכל שאלה.</p>${W.map((x,i)=>`<div class="wt"><div class="h"><span>${tn(x.t)}</span><span>${x.g}%</span></div><div class="meter"><i style="width:${x.g}%"></i></div><p class="mu">${tsub(x.t)} · עניתם על ${x.n} שאלות</p><button class="btn" data-w="${i}">תרגול הנושא</button></div>`).join("")}`:`<p>${!any?"עוד אין מספיק תשובות באותו נושא. אחרי 6 שאלות בנושא הוא ייבדק כאן, ויופיעו שלושת הנושאים החלשים שלכם.":"אין כרגע נושא חלש. בכל הנושאים שבהם עניתם על 6 שאלות ומעלה, התוצאה היא 85% ומעלה."}</p>`}<div id="clsb"></div></div>`);
-  $("#home").addEventListener("click",hub);card.querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click",()=>{const t=W[+b.dataset.w].t,ids=BANK.filter(q=>QT[q.id]===t).map(q=>q.id),sc=k=>m[k]?(m[k][0]<100?0:2):1;const pick=shuffle(ids).sort((a,b)=>sc(a)-sc(b)).slice(0,20);startReview(pick,"חיזוק: "+tn(t));cur.weak=1}));
+  $("#home").addEventListener("click",hub);card.querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click",()=>{const t=W[+b.dataset.w].t,ids=BANK.filter(q=>QT[q.id]===t).map(q=>q.id),sc=k=>m[k]?(m[k][0]<100?0:2):1;const pick=shuffle(ids).sort((a,b)=>sc(a)-sc(b)).slice(0,20);startReview(pick,"חיזוק: "+tn(t));cur.from=weakPage}));
   if(on)cls().then(h=>{const e=$("#clsb");if(e)e.innerHTML=h}).catch(()=>{})}
 async function cls(){const j=await api({a:"cls"});let w=topics(j.w,25),lab="השבוע";if(!w.length){w=topics(j.p,25);lab="בשבוע שעבר"}w=w.filter(x=>x.g<80).slice(0,2);return w.length?`<div class="wt"><h3>איפה כל הכיתה התקשתה ${lab}</h3>${w.map(x=>`<p><b>${tn(x.t)}</b> (${tsub(x.t)}): ${x.g}% הצלחה</p>`).join("")}</div>`:""}
 /* ----- דף הסטטיסטיקה (רק עם סיסמה) ----- */
@@ -6405,8 +6428,9 @@ function weakTab(){const D=S.d,w=wk(D.today),pw=plus(w,-7),inP=r=>S.wp==="all"||
 function exTab(){const E={};S.d.exams.forEach(r=>{const x=E[r[2]]=E[r[2]]||{n:0,s:0,fn:0,fs:0,ok:0};x.n++;x.s+=r[3];if(r[7]){x.fn++;x.fs+=r[3];if(r[3]>=75)x.ok++}});const R=Object.entries(E).sort((a,b)=>a[1].fs/(a[1].fn||1)-b[1].fs/(b[1].fn||1));
   return R.length?`<p>מההתחלה ועד היום, מהמבחן הקשה לקל, לפי הציון בפעם הראשונה. ציון שמבוסס על פחות מ־5 מתרגלים מסומן בכוכבית.</p><table><tr><th>מבחן</th><th>פעמים שהושלם</th><th>ממוצע ראשון</th><th>עברו בפעם הראשונה</th><th>ממוצע כללי</th></tr>${R.map(([z,x])=>`<tr><td>${QUIZZES[z]?QUIZZES[z].title:esc(z)}</td><td>${x.n}</td><td>${x.fn?Math.round(x.fs/x.fn)+(x.fn<5?"*":""):"-"}</td><td>${x.fn?Math.round(x.ok/x.fn*100)+"%":"-"}</td><td>${Math.round(x.s/x.n)}</td></tr>`).join("")}</table>`:`<p>עוד לא הושלמו מבחנים.</p>`}
 /* ----- כרטיסים במסך הבית ----- */
-function home(){RET=null;if(on&&!id&&L("in"))reg().catch(()=>{});const h2=card.querySelector("h2"),p=[...card.children].find(e=>e.tagName==="P");const box=`<div class="two">${on?`<button class="qcard lbcard" id="tgb"><span class="t">טבלת המובילים</span><span class="m">${rank&&rank[0]?`מקום ${rank[0]} מתוך ${rank[1]}`:"מי מוביל השבוע"}</span></button>`:""}<button class="qcard" id="tgw"><span class="t">מה כדאי לי לחזק</span><span class="m">3 הנושאים החלשים שלי</span></button>${on&&L("tok")?`<button class="qcard" id="tgs" style="grid-column:1/-1"><span class="t">הסטטיסטיקה שלי</span><span class="m">מופיע רק במכשיר הזה</span></button>`:""}</div>`;
-  if(p)p.insertAdjacentHTML("beforebegin",box);$("#tgb")?.addEventListener("click",board);$("#tgw").addEventListener("click",weakPage);$("#tgs")?.addEventListener("click",stats);const s=$("#sync");if(s&&on){s.textContent="⇄ חיבור מכשיר נוסף"}}
+function home(){RET=null;if(on&&!id&&L("in"))reg().catch(()=>{});const h2=card.querySelector("h2"),p=[...card.children].find(e=>e.tagName==="P");const box=`${on?`<button class="strip" id="tgb" aria-label="טבלת המובילים">${strip()}</button>`:""}<div class="two"><button class="qcard" id="tgw"><span class="t">מה כדאי לי לחזק</span><span class="m">3 הנושאים החלשים שלי</span></button>${on&&L("tok")?`<button class="qcard" id="tgs"><span class="t">הסטטיסטיקה שלי</span><span class="m">רק במכשיר הזה</span></button>`:""}</div>`;
+  if(h2&&on){h2.insertAdjacentHTML("beforebegin",box.slice(0,box.indexOf('<div class="two">')))}
+  const rest=on?box.slice(box.indexOf('<div class="two">')):box;if(p)p.insertAdjacentHTML("beforebegin",rest);$("#tgb")?.addEventListener("click",board);$("#tgw").addEventListener("click",weakPage);$("#tgs")?.addEventListener("click",stats);const s=$("#sync");if(s&&on){s.textContent="⇄ חיבור מכשיר נוסף"}}
 const _hub=hub;hub=function(){_hub.apply(this,arguments);home()};
 if(on)syncPage=()=>link(false);
 /* ----- פתיחה ----- */

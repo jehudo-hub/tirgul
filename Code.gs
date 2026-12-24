@@ -88,7 +88,7 @@ var API_ = {
   },
   get: function (q) {
     var u = user_(q.id);
-    return { id: u.id, nick: u.nick, p: prog_(u.row), pv: u.pv, rank: rank_(u.row) };
+    return { id: u.id, nick: u.nick, p: prog_(u.row), pv: u.pv, rank: rank_(u.row), tp: top3_(u.row) };
   },
   ev: function (q) {
     var u = user_(q.id), r = { id: u.id, nick: u.nick, pv: u.pv }, now = Date.now();
@@ -106,7 +106,7 @@ var API_ = {
       });
     }
     try { var cc = CacheService.getScriptCache(), fx = Array.isArray(q.ev) && q.ev.some(function (e) { return e && e[0] === 'x'; }) && !cc.get('ax'); if (fx) cc.put('ax', '1', 3); agg_(fx); } catch (_) {}
-    r.rank = rank_(u.row); return r;
+    r.rank = rank_(u.row); r.tp = top3_(u.row); return r;
   },
   board: function (q) {
     var u = q.id ? user_(q.id) : null; try { agg_(false); } catch (_) {}
@@ -117,6 +117,12 @@ var API_ = {
       var mine = u && T[per][u.row] && T[per][u.row][sub];
       o.m.push({ n: L.length, top: L.slice(0, 10).map(function (x) { return [T.n[x[0]], x[1], u && x[0] === u.row ? 1 : 0]; }), me: me, ex: mine ? mine[m === 3 ? 4 : 6] : 0 });
     }
+    return o;
+  },
+  lb: function (q) {
+    var u = q.id ? user_(q.id) : null; try { agg_(false); } catch (_) {}
+    var T = table_(), row = u ? u.row : 0, o = { q: rk_(T, 'w', '*', 0, row), a: rk_(T, 'a', '*', 90, row), s: {} };
+    ['GB', 'GA', 'CU', 'AW', 'RE', 'CO', 'MA', 'AT'].forEach(function (k) { o.s[k] = rk_(T, 'a', k, 30, row); });
     return o;
   },
   cls: function () {
@@ -140,7 +146,7 @@ var API_ = {
       P.setProperty('dirty', '1');
       var L = sh_('Log'), n = L.getLastRow();
       if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
-      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T');
+      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T2');
       return { id: b.id, nick: b.nick };
     });
   },
@@ -181,7 +187,7 @@ function agg_(force) {
     for (var k = 0; k < 8; k++) {
       var L = sh_('Log'), ptr = +P.getProperty('ptr') || 1, last = L.getLastRow(); if (last <= ptr) break;
       var n = Math.min(2500, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
-      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T'); if (Date.now() - t0 > 15000) break;
+      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T2'); if (Date.now() - t0 > 15000) break;
     }
   } finally { l.releaseLock(); }
 }
@@ -234,13 +240,13 @@ function rebuild_(a, b) {
 
 /* ---------- leaderboard: per period, user and subject [sec, questions, exams, firstSum, firstN, allSum, allN] ---------- */
 function table_() {
-  var c = CacheService.getScriptCache(), h = c.get('T'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
+  var c = CacheService.getScriptCache(), h = c.get('T2'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
   var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {} }, al = {};
   var us = sh_('Users'), ul = us.getLastRow(); if (ul > 1) us.getRange(2, 1, ul - 1, 5).getValues().forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
-  var add = function (d, u, s, f) { if (!T.n[u]) return; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0]); }); }); };
-  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[5]; }); });
+  var add = function (d, u, s, f) { if (!T.n[u]) return; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]); }); }); };
+  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[5]; x[7] += r[7]; x[8] += r[8]; }); });
   rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
-  var j = JSON.stringify(T); if (j.length < 95000) c.put('T', j, 300); return T;
+  var j = JSON.stringify(T); if (j.length < 95000) c.put('T2', j, 300); return T;
 }
 function list_(T, per, sub, m) {
   var L = []; Object.keys(T[per]).forEach(function (u) {
@@ -249,4 +255,14 @@ function list_(T, per, sub, m) {
   });
   return L.sort(function (a, b) { return b[1] - a[1] || b[2] - a[2] || a[0] - b[0]; });
 }
-function rank_(row) { try { var L = list_(table_(), 'w', '*', 1); for (var i = 0; i < L.length; i++) if (L[i][0] === row) return [i + 1, L.length]; return [0, L.length]; } catch (_) { return [0, 0]; } }
+// דירוג: min=0 שאלות השבוע, אחרת אחוז נכון בתשובה הראשונה (רק מי שענה על min שאלות). ערך שווה = אותו מקום
+function rk_(T, per, sub, min, row) {
+  var L = [], P = T[per]; Object.keys(P).forEach(function (u) { var x = P[u][sub]; if (!x) return; var v = min ? (x[7] >= min ? Math.round(x[8] / x[7]) : -1) : x[1]; if (v > 0 || (min && v === 0)) L.push([+u, v, x[7]]); });
+  L.sort(function (a, b) { return b[1] - a[1] || b[2] - a[2] || a[0] - b[0]; });
+  var pl = 0, me = null, upv = null, upr = 0;
+  L.forEach(function (x, i) { if (!i || L[i - 1][1] !== x[1]) { if (i) { upv = L[i - 1][1]; upr = pl; } pl = i + 1; } x[3] = pl; if (x[0] === row) me = { r: pl, v: x[1], upv: upv, upr: upr }; });
+  var z = row && P[row] && P[row][sub];
+  return { n: L.length, top: L.slice(0, 10).map(function (x) { return [T.n[x[0]], x[1], x[0] === row ? 1 : 0, x[3]]; }), me: me, my: z ? [z[7], z[8]] : [0, 0] };
+}
+function top3_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return { t: k.top.slice(0, 3), v: k.me ? k.me.v : 0, w: week_(day_(Date.now())) }; } catch (_) { return null; } }
+function rank_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return [k.me ? k.me.r : 0, k.n]; } catch (_) { return [0, 0]; } }
