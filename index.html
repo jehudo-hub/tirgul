@@ -389,7 +389,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 13:35</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 13:41</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -6319,7 +6319,7 @@ let secs=0;function begin(t){secs=+t||0;acc=0}
 function exam(z,g,n){if(z&&z.id&&!z.review&&n>=8)push(["x",Date.now(),z.id,g,n,secs,ZSUB[z.id]||"XX"]);secs=0;plan(400)}
 /* ----- כניסה ראשונה ----- */
 function page(html,cls){card.className="card"+(cls?" "+cls:"");anim("enter");card.innerHTML=html;window.scrollTo({top:0})}
-function welcome(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2>${L("mv")?`<p><b>ההתקדמות שלכם מהקישור הישן עברה לכאן ✓</b></p>`:""}<p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
+function welcome(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2><p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
   <button class="qcard main" id="wn"><span class="t">חדש כאן</span><span class="go">←</span><span class="m">מקבלים שם ומתחילים לתרגל</span></button>
   <button class="qcard" id="wh"><span class="t">כבר יש לי שם</span><span class="go">←</span><span class="m">התחלתי במכשיר אחר, ואני רוצה להמשיך עם אותו שם</span></button>
   <p class="msg" id="wm" role="status"></p></div>`);
@@ -6336,14 +6336,12 @@ function link(have){nav(1,hub);curDeck=null;cur=null;resetHeader("השם שלי 
   <div class="rowb"><a class="btn" target="_blank" rel="noopener" href="${waMe()}">שליחה לעצמי בוואטסאפ</a><button class="btn ghost" id="cp">העתקת הקישור</button></div>
   <p class="mu">הקישור סודי: מי שיש לו אותו יכול לתרגל בשם שלך.</p>
   <button class="btn ghost" id="mk">קוד קצר להקלדה</button><p class="cd" id="cd"></p>`:""}
-  <div class="wt"><h3>${id&&!have?"יש לי שם ממכשיר אחר":"הקלדת קוד"}</h3><p>במכשיר שבו כבר תרגלת לוחצים על ״חיבור מכשיר נוסף״, ואז על ״קוד קצר להקלדה״. כותבים כאן את הקוד, או מדביקים את הקישור האישי.</p><input id="ci" class="cd" autocomplete="off" autocapitalize="characters" aria-label="קוד או קישור אישי" placeholder="ABCD2345"><button class="btn" id="cu">חיבור</button><p class="msg" id="lm" role="status"></p></div>
-  <details class="wt"><summary><b>העברת ההתקדמות מהקישור הישן (Claude)</b></summary><p>בקישור הישן לוחצים על ״העברת ההתקדמות שלי למכשיר אחר״, מעתיקים את הקוד ומדביקים כאן.</p><textarea class="openans synccode" id="incode" rows="3" placeholder="הדביקו כאן קוד שמתחיל ב־BKR1-"></textarea><button class="btn" id="load">טעינת ההתקדמות</button><p class="msg" id="om" role="status"></p></details></div>`);
+  <div class="wt"><h3>${id&&!have?"יש לי שם ממכשיר אחר":"הקלדת קוד"}</h3><p>במכשיר שבו כבר תרגלת לוחצים על ״חיבור מכשיר נוסף״, ואז על ״קוד קצר להקלדה״. כותבים כאן את הקוד, או מדביקים את הקישור האישי.</p><input id="ci" class="cd" autocomplete="off" autocapitalize="characters" aria-label="קוד או קישור אישי" placeholder="ABCD2345"><button class="btn" id="cu">חיבור</button><p class="msg" id="lm" role="status"></p></div></div>`);
   $("#home").addEventListener("click",hub);
   if($("#qr")){const q=qrcode(0,"M");q.addData(myUrl());q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
     $("#cp").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(myUrl());e.target.textContent="הקישור הועתק ✓"}catch(_){e.target.textContent="ההעתקה לא הצליחה"}});
     $("#mk").addEventListener("click",async e=>{e.target.disabled=true;try{const j=await api({a:"pair",id});$("#cd").textContent=j.code.slice(0,4)+" "+j.code.slice(4);e.target.textContent="הקוד תקף ל־15 דקות"}catch(_){e.target.disabled=false;$("#cd").textContent="";e.target.textContent="אין חיבור. נסו שוב"}})}
-  $("#cu").addEventListener("click",async()=>{const v=$("#ci").value.trim(),m=$("#lm"),k=v.match(/k=(u[a-z0-9]{24})/);if(!v)return;m.textContent="מחברים…";$("#cu").disabled=true;try{await join(k?k[1]:(await api({a:"use",code:v})).id)}catch(e){$("#cu").disabled=false;m.textContent=e.code==="code"?"הקוד לא נמצא, או שעברו 15 דקות. אפשר לבקש קוד חדש במכשיר הראשון.":e.code==="nouser"?"הקישור הזה לא מוכר.":"אין חיבור כרגע. נסו שוב עוד רגע."}});
-  $("#load").addEventListener("click",()=>{const m=$("#om");try{const o=readCode($("#incode").value);mergeProg(o);dirtyP=true;plan(500);m.textContent=`ההתקדמות נטענה: ${Object.keys(o.best||{}).length} מבחנים עם ציון.`}catch(_){m.textContent="הקוד לא תקין. ודאו שהעתקתם את כולו."}})}
+  $("#cu").addEventListener("click",async()=>{const v=$("#ci").value.trim(),m=$("#lm"),k=v.match(/k=(u[a-z0-9]{24})/);if(!v)return;m.textContent="מחברים…";$("#cu").disabled=true;try{await join(k?k[1]:(await api({a:"use",code:v})).id)}catch(e){$("#cu").disabled=false;m.textContent=e.code==="code"?"הקוד לא נמצא, או שעברו 15 דקות. אפשר לבקש קוד חדש במכשיר הראשון.":e.code==="nouser"?"הקישור הזה לא מוכר.":"אין חיבור כרגע. נסו שוב עוד רגע."}});}
 async function join(nid){if(id===nid){L("in",1);return done()}
   let j=await api({a:"get",id:nid});nid=j.id;if(id===nid)return done();
   if(id){absorb((await api({a:"get",id})).p);for(let i=0;i<40&&(L("pend")||(L("out")||[]).length);i++){await waitIdle();const n=(L("out")||[]).length,p=!!L("pend");await send();if((L("out")||[]).length===n&&!!L("pend")===p&&!busy)throw new Error("net")}await waitIdle();setMe(await api({a:"merge",from:id,id:nid},60000));j=await api({a:"get",id})}
@@ -6435,8 +6433,6 @@ const _hub=hub;hub=function(){_hub.apply(this,arguments);home()};
 if(on)syncPage=()=>link(false);
 /* ----- פתיחה ----- */
 function boot(){drawChip();const h=(location.hash||"").slice(1),clr=()=>{try{history.replaceState(history.state,"",location.pathname)}catch(_){}};
-  const mv=h.match(/^mv=(BKR[12]-.+)$/);if(mv){clr();const take=o=>{mergeProg(o);dirtyP=true;L("dp",1);L("mv",1);if(id)plan(1500);if($("#wn"))welcome();else if($(".biglogo"))hub()};const c=decodeURIComponent(mv[1]);
-    if(c[3]==="1"){try{take(readCode(c))}catch(_){}}else{try{const b=Uint8Array.from(atob(c.slice(5).replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text().then(x=>{const o=JSON.parse(x);if(o&&o.v===1)take(o)}).catch(()=>{})}catch(_){}}}
   try{history.scrollRestoration="manual"}catch(_){}
   const k=h.match(/^k=(u[a-z0-9]{24})$/);
   if(on&&k){clr();page(`<div class="pl"><h2 class="dtitle">מחברים את המכשיר…</h2><p class="msg" id="jm" role="status">זה לוקח כמה שניות.</p></div>`);join(k[1]).catch(e=>{$("#jm").textContent=e.code==="nouser"?"הקישור הזה לא מוכר.":"אין חיבור כרגע. פתחו שוב את הקישור עוד רגע.";$("#jm").insertAdjacentHTML("afterend",`<button class="btn" id="jh">למסך הבית</button>`);$("#jh").addEventListener("click",()=>id||L("in")?hub():welcome())});return}
@@ -6447,7 +6443,7 @@ function boot(){drawChip();const h=(location.hash||"").slice(1),clr=()=>{try{his
 return{ans,begin,exam,secs:()=>secs,boot,stats,board,weakPage,link,get on(){return on},_:{L,S,B,send,state}};
 })();
 const qsub=q=>QT[q.id].split("|")[0];
-addEventListener("hashchange",()=>{if(location.hash==="#stats")TG.stats();else if(/^#(k|mv)=/.test(location.hash))location.reload()});
+addEventListener("hashchange",()=>{if(location.hash==="#stats")TG.stats();else if(/^#k=/.test(location.hash))location.reload()});
 TG.boot();
 </script>
 </body>
