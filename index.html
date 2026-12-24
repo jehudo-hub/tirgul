@@ -389,7 +389,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </section>
   <main class="card" id="card" aria-live="polite"></main>
   <p class="foot">כל השאלות מבוססות על מצגות הקורס. לתרגול בלבד. בכל ספק, החומר וההדרכה בקורס קובעים.</p>
-  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 13:19</p>
+  <p class="foot">נאספים נתוני שימוש אנונימיים, בלי שמות. עודכן: 24.12.2026, 13:35</p>
   <p class="foot" id="syncst"></p>
 </div>
 
@@ -6319,7 +6319,7 @@ let secs=0;function begin(t){secs=+t||0;acc=0}
 function exam(z,g,n){if(z&&z.id&&!z.review&&n>=8)push(["x",Date.now(),z.id,g,n,secs,ZSUB[z.id]||"XX"]);secs=0;plan(400)}
 /* ----- כניסה ראשונה ----- */
 function page(html,cls){card.className="card"+(cls?" "+cls:"");anim("enter");card.innerHTML=html;window.scrollTo({top:0})}
-function welcome(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2><p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
+function welcome(){nav(1,hub);page(`<div class="pl"><h2 class="dtitle">ברוכים הבאים לתרגול בכירים</h2>${L("mv")?`<p><b>ההתקדמות שלכם מהקישור הישן עברה לכאן ✓</b></p>`:""}<p>כל אחד מקבל כאן שם בדוי, למשל ״מוניטור 31״. כך משתתפים בטבלת המובילים בלי שאף אחד יודע מי זה מי.</p>
   <button class="qcard main" id="wn"><span class="t">חדש כאן</span><span class="go">←</span><span class="m">מקבלים שם ומתחילים לתרגל</span></button>
   <button class="qcard" id="wh"><span class="t">כבר יש לי שם</span><span class="go">←</span><span class="m">התחלתי במכשיר אחר, ואני רוצה להמשיך עם אותו שם</span></button>
   <p class="msg" id="wm" role="status"></p></div>`);
@@ -6435,7 +6435,8 @@ const _hub=hub;hub=function(){_hub.apply(this,arguments);home()};
 if(on)syncPage=()=>link(false);
 /* ----- פתיחה ----- */
 function boot(){drawChip();const h=(location.hash||"").slice(1),clr=()=>{try{history.replaceState(history.state,"",location.pathname)}catch(_){}};
-  const mv=h.match(/^mv=(BKR1-.+)$/);if(mv){clr();try{mergeProg(readCode(decodeURIComponent(mv[1])));dirtyP=true;L("dp",1)}catch(_){}}
+  const mv=h.match(/^mv=(BKR[12]-.+)$/);if(mv){clr();const take=o=>{mergeProg(o);dirtyP=true;L("dp",1);L("mv",1);if(id)plan(1500);if($("#wn"))welcome();else if($(".biglogo"))hub()};const c=decodeURIComponent(mv[1]);
+    if(c[3]==="1"){try{take(readCode(c))}catch(_){}}else{try{const b=Uint8Array.from(atob(c.slice(5).replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text().then(x=>{const o=JSON.parse(x);if(o&&o.v===1)take(o)}).catch(()=>{})}catch(_){}}}
   try{history.scrollRestoration="manual"}catch(_){}
   const k=h.match(/^k=(u[a-z0-9]{24})$/);
   if(on&&k){clr();page(`<div class="pl"><h2 class="dtitle">מחברים את המכשיר…</h2><p class="msg" id="jm" role="status">זה לוקח כמה שניות.</p></div>`);join(k[1]).catch(e=>{$("#jm").textContent=e.code==="nouser"?"הקישור הזה לא מוכר.":"אין חיבור כרגע. פתחו שוב את הקישור עוד רגע.";$("#jm").insertAdjacentHTML("afterend",`<button class="btn" id="jh">למסך הבית</button>`);$("#jh").addEventListener("click",()=>id||L("in")?hub():welcome())});return}
