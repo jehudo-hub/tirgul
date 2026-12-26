@@ -127,11 +127,14 @@ var API_ = {
     return o;
   },
   cls: function () {
-    var c = CacheService.getScriptCache(), h = c.get('cls2'); if (h) return JSON.parse(h);
+    var c = CacheService.getScriptCache(), h = c.get('cls3'); if (h) return JSON.parse(h);
     var w = week_(day_(Date.now())), pw = week_(day_(Date.now() - 7 * 864e5)), R = rows_('QS'), g = {};
     R.forEach(function (r) { if (r[0] === w || r[0] === pw) { var x = g[r[0]] = g[r[0]] || {}; x = x[r[1]] = x[r[1]] || [0, 0]; x[0] += r[5]; x[1] += r[6]; } });
     var pack = function (x) { return Object.keys(x || {}).map(function (k) { return [k, x[k][0], Math.round(x[k][1])]; }); };
-    var o = { w: pack(g[w]), p: pack(g[pw]) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls2', j, 900); return o;
+    var F = {}, E = {}; // ממוצע לכל מבחן: הסבב הראשון של כל אחד, לפחות 3 פותרים
+    rows_('Exams').forEach(function (r) { var k = r[3] + '|' + r[5] + '|' + r[2]; if (!F[k] || +r[0] < F[k][0]) F[k] = [+r[0], +r[4], r[3], +r[5]]; });
+    Object.keys(F).forEach(function (k) { var f = F[k], e = f[2] + '|' + f[3], x = E[e] = E[e] || [f[2], f[3], 0, 0]; x[2]++; x[3] += f[1]; });
+    var o = { w: pack(g[w]), p: pack(g[pw]), x: Object.keys(E).filter(function (e) { return E[e][2] >= 3; }).map(function (e) { var x = E[e]; return [x[0], x[1], Math.round(x[3] / x[2])]; }) }, j = JSON.stringify(o); if (j.length < 90000) c.put('cls3', j, 900); return o;
   },
   feed: function () {
     var c = CacheService.getScriptCache(), h = c.get('F1'); if (h) return JSON.parse(h);
