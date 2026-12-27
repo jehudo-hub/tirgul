@@ -14,7 +14,7 @@ const save=()=>{try{localStorage.setItem("megakod1",JSON.stringify(st))}catch(_)
 const ORD=["vas","as1","gib","pst","opi","hv","ana","her","hyp","tia","fb","drk","dka","tor","cop","ort","sei","kid","pe","epi","sep","smk","str","org","hsp","as2","cru"],lvl=m=>CASES.filter(c=>mo(c)===m).sort((a,b)=>(ORD.indexOf(a.id)+99)%99-(ORD.indexOf(b.id)+99)%99),num=c=>lvl(mo(c)).indexOf(c)+1;
 const HD=new Set(["cop","sei","str","sep","ort","epi"]),hard=c=>c.lv===3||HD.has(c.id),mo=c=>hard(c)?"test":"learn";
 /* אחרי אילו שאלות עוצרים גם באמצע שלב, כי השאלה הבאה נשענת על התשובה: [משותף, המשך 1, המשך 2, המשך 3] */
-const CP={as2:[[0,1],[],[3]],cop:[[0],[5],[3]],sei:[[2],[],[1],[]],str:[[0],[],[]],sep:[[0],[],[]],cru:[[0],[1],[]],kid:[[0],[],[1]],org:[[0,1,2],[],[]],pe:[[0,2],[],[]],smk:[[0,4],[1],[]],ort:[[0],[1],[1]],epi:[[0],[1],[1]],hsp:[[0],[],[1]]};
+const CP={as2:[[0,1],[],[3]],cop:[[0],[5],[3]],sei:[[2],[],[1],[]],str:[[0],[],[]],sep:[[0],[],[]],cru:[[0],[1],[]],kid:[[0],[],[1]],org:[[0,1],[],[]],pe:[[0,1],[],[]],smk:[[0,4],[1],[]],ort:[[0],[1],[1]],epi:[[0],[1],[1]],hsp:[[0],[],[1]]};
 const stop=()=>{const n=G.c.s.length,i=G.i,nx=G.steps[i+1],r=CP[G.c.id]||[];return !nx||(nx.t==="tw"||(i<n?r[0]||[]:r[G.k+1]||[]).includes(i<n?i:i-n))};
 let G=null,raf=0;
 /* קריאה אקראית: קודם מה שעוד לא ראיתם, ואף פעם לא אותה קריאה פעמיים ברצף */
