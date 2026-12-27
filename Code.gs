@@ -122,7 +122,7 @@ var API_ = {
   lb: function (q) {
     var u = q.id ? user_(q.id) : null; try { agg_(false); } catch (_) {}
     var T = table_(), row = u ? u.row : 0, o = { q: rk_(T, 'w', '*', 0, row), a: rk_(T, 'a', '*', 90, row), s: {} };
-    ['GE', 'AW', 'RE', 'CO', 'MA', 'CU', 'AT'].forEach(function (k) { o.s[k] = rk_(T, 'a', k, 30, row); });
+    ['GE', 'AW', 'RE', 'CO', 'MA', 'MC', 'CU', 'AT'].forEach(function (k) { o.s[k] = rk_(T, 'a', k, 30, row); });
     o.s.GA = o.s.GB = o.s.GE; // דפים ישנים שעוד פתוחים
     return o;
   },
@@ -322,7 +322,7 @@ function feed_() {
   if (q.top[0] && q.top[0][1] >= 20) nk('first', nm(q.top[0]), q.top[0][1]);
   if (q.top[1] && q.top[0][1] >= 20 && q.top[0][1] - q.top[1][1] <= 15 && q.top[0][1] > q.top[1][1]) nk('close', nm(q.top[1]), q.top[0][1] - q.top[1][1], nm(q.top[0]));
   var a = rk_(T, 'a', '*', 90, 0); if (a.top[0]) nk('avg', nm(a.top[0]), a.top[0][1]); if (a.top[1] && a.top[1][1] >= 85) nk('avg2', nm(a.top[1]), a.top[1][1]);
-  ['GE', 'AW', 'RE', 'CO', 'MA', 'CU', 'AT'].forEach(function (s) { var k = rk_(T, 'a', s, 30, 0); if (k.top[0] && k.top[0][1] >= 75) nk('sub', nm(k.top[0]), k.top[0][1], s); });
+  ['GE', 'AW', 'RE', 'CO', 'MA', 'MC', 'CU', 'AT'].forEach(function (s) { var k = rk_(T, 'a', s, 30, 0); if (k.top[0] && k.top[0][1] >= 75) nk('sub', nm(k.top[0]), k.top[0][1], s); });
   var M = {}; Object.keys(T.w).forEach(function (u) { var x = T.w[u]['*']; if (x) M[u] = x[0]; }); z = top(M); if (z[1] >= 1800) put('time', z[0], Math.floor(z[1] / 60));
   Object.keys(T.a).forEach(function (u) { var x = T.a[u]['*'], w = T.w[u] && T.w[u]['*']; if (!x || !w) return; var b = big(x[7], [50, 100, 200, 300, 500, 750, 1000, 1500, 2000]); if (b && x[7] - w[7] < b) put('mile', +u, b, '', wk); });
   // מבחנים ביומיים האחרונים
