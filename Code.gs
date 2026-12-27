@@ -124,6 +124,7 @@ var API_ = {
     var T = table_(), row = u ? u.row : 0, o = { q: rk_(T, 'w', '*', 0, row), a: rk_(T, 'a', '*', 90, row), s: {} };
     ['GE', 'AW', 'RE', 'CO', 'MA', 'MC', 'CU', 'AT'].forEach(function (k) { o.s[k] = rk_(T, 'a', k, 30, row); });
     o.s.GA = o.s.GB = o.s.GE; // דפים ישנים שעוד פתוחים
+    o.rg = regions_(T);
     return o;
   },
   cls: function () {
@@ -257,11 +258,12 @@ function rebuild_(a, b) {
 /* ---------- leaderboard: per period, user and subject [sec, questions, exams, firstSum, firstN, allSum, allN] ---------- */
 function table_() {
   var c = CacheService.getScriptCache(), h = c.get('T4'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
-  var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {} }, al = {};
+  var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {}, rg: {} }, al = {};
   var us = sh_('Users'), ul = us.getLastRow(); if (ul > 1) us.getRange(2, 1, ul - 1, 5).getValues().forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
   // GA ו־GB הם רישומים ישנים של אותו נושא: מצבי חירום כלליים
   var add = function (d, u, s, f) { if (!T.n[u]) return; if (s === 'GA' || s === 'GB') s = 'GE'; ['a'].concat(d >= wk ? ['w'] : []).forEach(function (p) { ['*', s].forEach(function (k) { var x = T[p][u] = T[p][u] || {}; f(x[k] = x[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]); }); }); };
-  rows_('Days').forEach(function (r) { add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[3]; x[7] += r[7]; x[8] += r[8]; }); });
+  // RG_xx = המרחב שהמשתמש בחר (הבחירה האחרונה קובעת), לא נושא
+  rows_('Days').forEach(function (r) { if (String(r[2]).indexOf('RG_') === 0) { if (T.n[+r[1]]) T.rg[+r[1]] = String(r[2]).slice(3); return; } add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[3]; x[7] += r[7]; x[8] += r[8]; }); });
   rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
   var j = JSON.stringify(T); if (j.length < 95000) c.put('T4', j, 300); return T;
 }
@@ -280,6 +282,11 @@ function rk_(T, per, sub, min, row) {
   L.forEach(function (x, i) { if (!i || L[i - 1][1] !== x[1]) { if (i) { upv = L[i - 1][1]; upr = pl; } pl = i + 1; } x[3] = pl; if (x[0] === row) me = { r: pl, v: x[1], upv: upv, upr: upr }; });
   var z = row && P[row] && P[row][sub];
   return { n: L.length, top: L.slice(0, 10).map(function (x) { return [T.n[x[0]], x[1], x[0] === row ? 1 : 0, x[3]]; }), me: me, my: z ? [z[7], z[8]] : [0, 0] };
+}
+// לתחרות המרחבים, רק מרחב עם 3 לומדים לפחות: [לומדים, פעילים השבוע, שאלות השבוע, שאלות בסך הכול, ראשונות, נקודות ראשונות]
+function regions_(T) {
+  var g = T.rg || {}, o = {}; Object.keys(g).forEach(function (u) { var x = o[g[u]] = o[g[u]] || [0, 0, 0, 0, 0, 0], w = T.w[u] && T.w[u]['*'], a = T.a[u] && T.a[u]['*']; x[0]++; if (w && w[1]) { x[1]++; x[2] += w[1]; } if (a) { x[3] += a[1]; x[4] += a[7]; x[5] += a[8]; } });
+  Object.keys(o).forEach(function (k) { if (o[k][0] < 3) delete o[k]; else o[k][5] = Math.round(o[k][5]); }); return o;
 }
 function top3_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return { t: k.top.slice(0, 3), v: k.me ? k.me.v : 0, w: week_(day_(Date.now())) }; } catch (_) { return null; } }
 function rank_(row) { try { var k = rk_(table_(), 'w', '*', 0, row); return [k.me ? k.me.r : 0, k.n]; } catch (_) { return [0, 0]; } }
