@@ -7,7 +7,7 @@ var TZ = 'Asia/Jerusalem', MAXU = 1500, PCOLS = 6, CH = 45000;
 var WORDS = ['אדרנלין','אטרופין','אמיודרון','אדנוזין','פנטניל','קטמין','דורמיקום','ונטולין','אירובנט','סולומדרול','הפרין','פוסיד','מגנזיום','קלציום','דופמין','אקמול','אספירין','גלוקוז','סליין','זופרן','נרקן','חמצן','אסטמה','פרפור','טכיקרדיה','ברדיקרדיה','אסיסטולה','אנפילקסיס','ספסיס','סטרידור','היפוקסיה','מיגרנה','מוניטור','אט״ן','נט״ן','מד״א'];
 var HEAD = {
   Users: ['id','כינוי','נוצר','פעיל לאחרונה','מוזג אל','גרסה','p1','p2','p3','p4','p5','p6'],
-  UQ: ['שורת משתמש','שאלות','מכשירים'],
+  UQ: ['שורת משתמש','שאלות','מכשירים','100 אחרונות'],
   Log: ['זמן','משתמש','מכשיר','מספר','אירועים'],
   Days: ['יום','משתמש','נושא','תשובות','נקודות','שאלות שונות','שניות','ראשון','נקודות ראשון'],
   Exams: ['זמן','יום','משתמש','מבחן','ציון','שאלות','שניות','נושא','פעם ראשונה'],
@@ -122,6 +122,7 @@ var API_ = {
   lb: function (q) {
     var u = q.id ? user_(q.id) : null; try { agg_(false); } catch (_) {}
     var T = table_(), row = u ? u.row : 0, o = { q: rk_(T, 'w', '*', 0, row), a: rk_(T, 'a', '*', 90, row), s: {} };
+    if (row && T.l[row]) o.a.my.push(String(sh_('UQ').getRange(row, 4).getValue()).slice(1).split(',').map(Number)); // לחישוב כמה תשובות עד המקום הבא
     ['GE', 'AW', 'RE', 'CO', 'MA', 'MC', 'CU', 'AT'].forEach(function (k) { o.s[k] = rk_(T, 'a', k, 30, row); });
     o.s.GA = o.s.GB = o.s.GE; // דפים ישנים שעוד פתוחים
     o.rg = regions_(T);
@@ -164,7 +165,7 @@ var API_ = {
       P.setProperty('dirty', '1');
       var L = sh_('Log'), n = L.getLastRow();
       if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
-      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T5');
+      rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T6');
       return { id: b.id, nick: b.nick };
     });
   },
@@ -200,14 +201,26 @@ function agg_(force) {
   var l = LockService.getScriptLock(); if (!l.tryLock(force ? 20000 : 50)) return;
   try {
     c.put('ag', '1', 20); var t0 = Date.now();
+    if (!P.getProperty('l100')) fill100_(P);
     // 'dirty' = עדכון קודם נקטע באמצע: בונים הכול מחדש מהיומן
     if (P.getProperty('dirty')) { ['Days', 'Exams', 'QS', 'Hours', 'UQ'].forEach(function (k) { var s = sh_(k), m = s.getMaxRows(); if (m > 1) s.getRange(2, 1, m - 1, HEAD[k].length).clearContent(); }); SpreadsheetApp.flush(); P.setProperty('ptr', '1'); P.deleteProperty('dirty'); }
     for (var k = 0; k < 8; k++) {
       var L = sh_('Log'), ptr = +P.getProperty('ptr') || 1, last = L.getLastRow(); if (last <= ptr) break;
       var n = Math.min(2500, last - ptr), R = L.getRange(ptr + 1, 1, n, 5).getValues();
-      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T5'); if (Date.now() - t0 > 15000) break;
+      P.setProperty('dirty', '1'); play_(R, true); SpreadsheetApp.flush(); P.setProperties({ ptr: String(ptr + n) }); P.deleteProperty('dirty'); c.remove('T6'); if (Date.now() - t0 > 15000) break;
     }
   } finally { l.releaseLock(); }
+}
+// הממוצע הכללי הוא לפי 100 השאלות החדשות האחרונות של כל אחד. פעם אחת: מוסיף עמודה ל־UQ וממלא אותה מהיומן
+function fill100_(P) {
+  var S = sh_('UQ'), mc = S.getMaxColumns(); if (mc < 4) S.insertColumnsAfter(mc, 4 - mc); S.getRange(1, 4).setValue(HEAD.UQ[3]);
+  var g = {}; rows_('Log').slice(0, (+P.getProperty('ptr') || 1) - 1).forEach(function (r) {
+    var u = +r[1]; if (!u) return; var U = g[u] = g[u] || { d: {}, q: {}, l: [] }, dev = r[2] || '-'; if (+r[3] && +r[3] <= (U.d[dev] || 0)) return; if (+r[3]) U.d[dev] = +r[3];
+    var ev; try { ev = JSON.parse(r[4]); } catch (_) { return; } if (!Array.isArray(ev)) return;
+    ev.forEach(function (e) { if (!Array.isArray(e) || e[0] !== 'q') return; var id = String(e[2] || ''); if (!/^[A-Za-z][A-Za-z0-9_\-]{0,23}$/.test(id) || U.q[id]) return; U.q[id] = 1; if (!/^M[CEH]$/.test(String(e[7]))) U.l.push(num_(e[4], 0, 100)); });
+  });
+  Object.keys(g).forEach(function (u) { u = +u; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); S.getRange(u, 4).setValue('~' + g[u].l.slice(-100).join(',')); });
+  SpreadsheetApp.flush(); P.setProperty('l100', '1'); CacheService.getScriptCache().remove('T6');
 }
 function Tab_(name, keyN) { this.name = name; this.k = keyN; this.v = rows_(name); this.n0 = this.v.length; this.lo = 1e9; this.hi = -1; this.ix = {}; for (var i = 0; i < this.v.length; i++) this.ix[this.v[i].slice(0, keyN).join('|')] = i; }
 Tab_.prototype.row = function (key, zero) { var s = key.join('|'), i = this.ix[s]; if (i === undefined) { i = this.v.length; this.v.push(key.concat(zero)); this.ix[s] = i; } else if (i < this.n0) { this.lo = Math.min(this.lo, i); this.hi = Math.max(this.hi, i); } return this.v[i]; };
@@ -220,7 +233,7 @@ function play_(R, full, tabs) {
   if (!tabs) rows_('Exams').forEach(function (r) { seenX[r[2] + '|' + r[3]] = 1; });
   R.forEach(function (r) {
     var u = +r[1]; if (!u) return;
-    if (!us[u]) { var v = tabs ? ['', '', ''] : (u <= S.getMaxRows() ? S.getRange(u, 1, 1, 3).getValues()[0] : ['', '', '']), q = {}; String(v[1]).slice(1).split(',').forEach(function (z) { var p = z.split(':'); if (p[1]) q[p[0]] = +p[1]; }); us[u] = { q: q, d: v[2] ? JSON.parse(v[2]) : {} }; }
+    if (!us[u]) { var v = tabs ? ['', '', '', ''] : (u <= S.getMaxRows() ? S.getRange(u, 1, 1, 4).getValues()[0] : ['', '', '', '']), q = {}; String(v[1]).slice(1).split(',').forEach(function (z) { var p = z.split(':'); if (p[1]) q[p[0]] = +p[1]; }); us[u] = { q: q, d: v[2] ? JSON.parse(v[2]) : {}, l: String(v[3]).length > 1 ? String(v[3]).slice(1).split(',').map(Number) : [] }; }
     var U = us[u], dev = r[2] || '-'; if (+r[3] && +r[3] <= (U.d[dev] || 0)) return; if (+r[3]) U.d[dev] = +r[3];
     var ev; try { ev = JSON.parse(r[4]); } catch (_) { return; }
     if (Array.isArray(ev)) ev.forEach(function (e) { try {
@@ -233,7 +246,7 @@ function play_(R, full, tabs) {
         if (neu) U.q[id] = w;
         var a = D.row([d, u, sub], [0, 0, 0, 0, 0, 0]); // מגה קוד (ME קל, MH קשה): wt = כמה החלטות יש בשלב. נקודות השבוע: כל שלב פעם אחת בשבוע
         var mc = /^M[CEH]$/.test(sub), wt = mc ? num_(e[8], 1, 15) : 1;
-        a[3]++; a[4] += mc ? (neu ? pts * wt : 0) : pts; if (neu) a[5]++; a[6] += sec; if (first) { a[7] += wt; a[8] += pts * wt; }
+        a[3]++; a[4] += mc ? (neu ? pts * wt : 0) : pts; if (neu) a[5]++; a[6] += sec; if (first) { a[7] += wt; a[8] += pts * wt; if (!mc) { U.l.push(pts); if (U.l.length > 100) U.l.shift(); } }
         if (full) {
           H.row([d, dh[1]], [0])[2]++;
           var b = Q.row([w, id, clean(e[3]) || 'v'], [0, 0, 0, 0, '{}', 0]); b[3]++; b[4] += pts; if (first) { b[5]++; b[6] += pts; } b[8] += sec;
@@ -247,11 +260,11 @@ function play_(R, full, tabs) {
     } catch (_) {} });
   });
   if (tabs) { tabs.X = X; } else { D.save(); if (full) { Q.save(); H.save(); } var xs_ = sh_('Exams'); put_(xs_, xs_.getLastRow() + 1, X, 9); }
-  Object.keys(us).forEach(function (u) { u = +u; var ds = Object.keys(us[u].d); while (ds.length > 25) delete us[u].d[ds.shift()]; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); var q = us[u].q, s = '~' + Object.keys(q).map(function (k) { return k + ':' + q[k]; }).join(','); S.getRange(u, 1, 1, 3).setValues([[u, s.length < 49900 ? s : s.slice(0, 49900).replace(/,[^,]*$/, ''), JSON.stringify(us[u].d)]]); });
+  Object.keys(us).forEach(function (u) { u = +u; var ds = Object.keys(us[u].d); while (ds.length > 25) delete us[u].d[ds.shift()]; if (u > S.getMaxRows()) S.insertRowsAfter(S.getMaxRows(), u - S.getMaxRows() + 100); var q = us[u].q, s = '~' + Object.keys(q).map(function (k) { return k + ':' + q[k]; }).join(','); S.getRange(u, 1, 1, 4).setValues([[u, s.length < 49900 ? s : s.slice(0, 49900).replace(/,[^,]*$/, ''), JSON.stringify(us[u].d), '~' + us[u].l.join(',')]]); });
 }
 function rebuild_(a, b) {
   var L = rows_('Log').slice(0, (+PropertiesService.getScriptProperties().getProperty('ptr') || 1) - 1).filter(function (r) { return +r[1] === b; });
-  sh_('UQ').getRange(a, 1, 1, 3).clearContent(); sh_('UQ').getRange(b, 1, 1, 3).clearContent();
+  sh_('UQ').getRange(a, 1, 1, 4).clearContent(); sh_('UQ').getRange(b, 1, 1, 4).clearContent();
   var D = { v: rows_('Days').filter(function (r) { return +r[1] !== a && +r[1] !== b; }) }, X = rows_('Exams').filter(function (r) { return +r[2] !== a && +r[2] !== b; });
   var T = Object.create(Tab_.prototype); T.name = 'Days'; T.k = 3; T.v = D.v; T.n0 = 0; T.lo = 1e9; T.hi = -1; T.ix = {};
   var tabs = { D: T }; play_(L, false, tabs); X = X.concat(tabs.X).sort(function (p, q) { return p[0] - q[0]; });
@@ -260,8 +273,8 @@ function rebuild_(a, b) {
 
 /* ---------- leaderboard: per period, user and subject [sec, questions, exams, firstSum, firstN, allSum, allN] ---------- */
 function table_() {
-  var c = CacheService.getScriptCache(), h = c.get('T5'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
-  var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {}, rg: {} }, al = {};
+  var c = CacheService.getScriptCache(), h = c.get('T6'); if (h) { h = JSON.parse(h); if (h.wk === week_(day_(Date.now()))) return h; }
+  var wk = week_(day_(Date.now())), T = { wk: wk, w: {}, a: {}, n: {}, rg: {}, l: {} }, al = {};
   var us = sh_('Users'), ul = us.getLastRow(); if (ul > 1) us.getRange(2, 1, ul - 1, 5).getValues().forEach(function (r, i) { if (!r[4]) T.n[i + 2] = r[1]; });
   // מגה קוד הוא תחרות נפרדת, ולא נכנס ל־'*' (שאלות השבוע והממוצע הכללי)
   // GA ו־GB הם רישומים ישנים של אותו נושא: מצבי חירום כלליים
@@ -269,7 +282,8 @@ function table_() {
   // RG_xx = המרחב שהמשתמש בחר (הבחירה האחרונה קובעת), לא נושא
   rows_('Days').forEach(function (r) { if (String(r[2]).indexOf('RG_') === 0) { if (T.n[+r[1]]) T.rg[+r[1]] = String(r[2]).slice(3); return; } add(+r[0], +r[1], r[2], function (x) { x[0] += r[6]; x[1] += r[3]; x[7] += r[7]; x[8] += r[8]; x[9] += r[4]; }); });
   rows_('Exams').forEach(function (r) { var k = r[1] + '|' + r[2] + '|' + r[3], once = !al[k]; al[k] = 1; add(+r[1], +r[2], r[7], function (x) { if (once) x[2]++; if (r[8]) { x[3] += r[4]; x[4]++; } x[5] += r[4]; x[6]++; }); });
-  var j = JSON.stringify(T); if (j.length < 95000) c.put('T5', j, 300); return T;
+  var uq = sh_('UQ'), ql = uq.getMaxColumns() < 4 ? 0 : uq.getLastRow(); if (ql > 1) uq.getRange(2, 4, ql - 1, 1).getValues().forEach(function (r, i) { var s = String(r[0]); if (s.length < 2 || !T.n[i + 2]) return; var l = s.slice(1).split(','), t = 0; l.forEach(function (x) { t += +x; }); T.l[i + 2] = [l.length, t]; });
+  var j = JSON.stringify(T); if (j.length < 95000) c.put('T6', j, 300); return T;
 }
 function list_(T, per, sub, m) {
   var L = []; Object.keys(T[per]).forEach(function (u) {
@@ -280,7 +294,7 @@ function list_(T, per, sub, m) {
 }
 // דירוג: min=0 שאלות השבוע, אחרת אחוז נכון בתשובה הראשונה (רק מי שענה על min שאלות). ערך שווה = אותו מקום
 function rk_(T, per, sub, min, row) {
-  var L = [], P = T[per]; Object.keys(P).forEach(function (u) { var x = P[u][sub]; if (!x) return; var v = min === 'p' ? Math.round((x[9] || 0) / 100) : min ? (x[7] >= min ? Math.round(x[8] / x[7]) : -1) : x[1]; if (v > 0 || (min && min !== 'p' && v === 0)) L.push([+u, v, x[7]]); });
+  var L = [], P = T[per]; Object.keys(P).forEach(function (u) { var x = P[u][sub]; if (!x) return; var v = min === 'p' ? Math.round((x[9] || 0) / 100) : min ? (x[7] >= min ? (sub === '*' && T.l[u] ? Math.round(T.l[u][1] / T.l[u][0]) : Math.round(x[8] / x[7])) : -1) : x[1]; if (v > 0 || (min && min !== 'p' && v === 0)) L.push([+u, v, x[7]]); });
   L.sort(function (a, b) { return b[1] - a[1] || b[2] - a[2] || a[0] - b[0]; });
   var pl = 0, me = null, upv = null, upr = 0;
   L.forEach(function (x, i) { if (!i || L[i - 1][1] !== x[1]) { if (i) { upv = L[i - 1][1]; upr = pl; } pl = i + 1; } x[3] = pl; if (x[0] === row) me = { r: pl, v: x[1], upv: upv, upr: upr }; });
