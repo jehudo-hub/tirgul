@@ -4,17 +4,17 @@ const D={ven:["ונטולין","באינהלציה"],atr:["אירובנט","בא
 Object.assign(D,CARE_D);
 // שילוב הטיפול הבסיסי: אם החמצן כבר נבחר שם, הוא יורד ממגש התרופות הראשון
 for(const c of CASES){const k=CARE[c.id];if(!k||c.cared)continue;c.cared=1;if(k.tray.includes("a_o2")){const f=c.s.slice(k.at).find(x=>x.t==="rx");if(f&&f.must.some(m=>m!=="o2"))for(const g of["tray","must","ok"])f[g]=f[g].filter(m=>m!=="o2")}c.s.splice(k.at,0,{t:"rx",care:1,q:k.q||"טיפול בסיסי: מה עושים עכשיו?",tray:k.tray,must:k.must,ok:k.ok,why:k.why,ex:k.ex,ord:k.ord,fx:k.fx})}
-const P={asthma:"אסטמה",copd:"COPD",ana:"אנפילקסיס",loc:"שינויים במצב ההכרה",sei:"פרכוס",str:"אירוע מוחי",per:"ירידה בפרפוזיה",cru:"תסמונת מעיכה",org:"זרחנים אורגניים",fb:"גוף זר",airway:"ניהול מתקדם של נתיב האוויר"};
+const P={asthma:"אסטמה",copd:"COPD",ana:"אנפילקסיס",loc:"שינויים במצב ההכרה",sei:"פרכוס",str:"אירוע מוחי",per:"ירידה בפרפוזיה",cru:"תסמונת מעיכה",org:"זרחנים אורגניים",fb:"גוף זר",airway:"ניהול מתקדם של נתיב האוויר",cpap:"CPAP"};
 const LV=["","מתחילים","בינוני","קשה"],M=document.getElementById("m"),still=matchMedia("(prefers-reduced-motion:reduce)");
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let st={best:{},seen:{},mode:"learn"};try{st=Object.assign(st,JSON.parse(localStorage.getItem("megakod1"))||{})}catch(_){}
 const save=()=>{try{localStorage.setItem("megakod1",JSON.stringify(st))}catch(_){}};
 /* קל: הסבר אחרי כל החלטה. קשה: תשובות בסוף כל שלב, ותמיד אחרי אבחנה */
 /* סדר הקריאות ברשימה. המספר של כל קריאה קבוע */
-const ORD=["vas","as1","gib","pst","opi","hv","ana","her","hyp","tia","fb","drk","dka","tor","cop","ort","sei","kid","pe","epi","sep","smk","str","org","hsp","as2","cru"],lvl=m=>CASES.filter(c=>mo(c)===m).sort((a,b)=>(ORD.indexOf(a.id)+99)%99-(ORD.indexOf(b.id)+99)%99),num=c=>lvl(mo(c)).indexOf(c)+1;
+const ORD=["vas","as1","gib","pst","opi","hv","ana","her","hyp","tia","fb","drk","dka","tor","cop","ort","sei","ren","pe","epi","sep","smk","str","org","hsp","as2","cru"],lvl=m=>CASES.filter(c=>mo(c)===m).sort((a,b)=>(ORD.indexOf(a.id)+99)%99-(ORD.indexOf(b.id)+99)%99),num=c=>lvl(mo(c)).indexOf(c)+1;
 const HD=new Set(["cop","sei","str","sep","ort","epi"]),hard=c=>c.lv===3||HD.has(c.id),mo=c=>hard(c)?"test":"learn";
 /* אחרי אילו שאלות עוצרים גם באמצע שלב, כי השאלה הבאה נשענת על התשובה: [משותף, המשך 1, המשך 2, המשך 3] */
-const CP={as2:[[0,1],[],[3]],cop:[[0],[5],[3]],sei:[[2],[],[1],[]],str:[[0],[],[]],sep:[[0],[],[]],cru:[[0],[1],[]],kid:[[0],[],[1]],org:[[0,1],[],[]],pe:[[0,1],[],[]],smk:[[0,4],[1],[]],ort:[[0],[1],[1]],epi:[[0],[1],[1]],hsp:[[0],[],[1]]};
+const CP={as2:[[0,1],[],[3]],cop:[[0],[5],[3]],sei:[[2],[],[1],[]],str:[[0],[],[]],sep:[[0],[],[]],cru:[[0],[1],[]],ren:[[0],[],[]],org:[[0,1],[],[]],pe:[[0,1],[],[]],smk:[[0,4],[1],[]],ort:[[0],[1],[1]],epi:[[0],[1],[1]],hsp:[[0],[],[1]]};
 const stop=()=>{const n=G.c.s.length,i=G.i,nx=G.steps[i+1],r=CP[G.c.id]||[];return !nx||(nx.t==="tw"||(i<n?r[0]||[]:r[G.k+1]||[]).includes(i<n?i:i-n))};
 let G=null,raf=0;
 /* קריאה אקראית: קודם מה שעוד לא ראיתם, ואף פעם לא אותה קריאה פעמיים ברצף */
