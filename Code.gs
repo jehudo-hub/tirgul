@@ -367,3 +367,16 @@ function feed_() {
   if (cp >= 200 && cw > cp) put('crec', 0, cw - cp, '', wk);
   return F.slice(0, 400);
 }
+
+/* בדיקה ידנית (Ausführen, רק קריאה): לכל משתמש, האם כל מה שהמכשיר שלו יודע הגיע לשרת והוכנס לסיכומים.
+   miss = שאלות שנפתרו לפי ההתקדמות ולא הגיעו ליומן, gap = שליחות שחסרות באמצע הרצף, agg = הפרש בין היומן לסיכומים */
+function audit() {
+  agg_(true); var U = rows_('Users'), g = {}, days = {}, ex = {};
+  rows_('Log').forEach(function (r) { var u = +r[1], x = g[u] = g[u] || { q: {}, n: 0, x: 0, d: {}, mc: 0, dup: 0 }, s = +r[3], d = x.d[r[2]] = x.d[r[2]] || {}; if (s && d[s]) { x.dup++; return; } d[s] = 1;
+    JSON.parse(r[4]).forEach(function (e) { if (e[0] === 'q') { x.n++; x.q[e[2]] = 1; if (/^mc_/.test(e[2])) x.mc++; } if (e[0] === 'x') x.x++; }); });
+  rows_('Days').forEach(function (r) { days[r[1]] = (days[r[1]] || 0) + r[3]; }); rows_('Exams').forEach(function (r) { ex[r[2]] = (ex[r[2]] || 0) + 1; });
+  U.forEach(function (r, i) { var u = i + 2, x = g[u] || { q: {}, n: 0, x: 0, d: {}, mc: 0, dup: 0 }; if (r[4]) { console.log(u + ' ' + r[1] + ' merged'); return; } var p = {}, bad = 0; try { p = JSON.parse(prog_(u) || '{}'); } catch (_) { bad = 1; }
+    var qs = Object.keys(p.qs || {}), ms = qs.filter(function (k) { return !x.q[k]; }), last = ms.reduce(function (a, k) { return Math.max(a, p.qs[k][1] || 0); }, 0), gap = 0;
+    Object.keys(x.d).forEach(function (d) { var k = Object.keys(x.d[d]).map(Number), m = Math.max.apply(null, k); gap += m - k.filter(function (z) { return z > 0; }).length; });
+    console.log([u, r[1], 'ans=' + x.n, 'uniq=' + Object.keys(x.q).length, 'dev_qs=' + qs.length, 'miss=' + ms.length + (last ? '@' + Utilities.formatDate(new Date(last * 6e4), TZ, 'dd.MM HH:mm') : ''), 'gap=' + gap, 'devs=' + Object.keys(x.d).length, 'exams=' + x.x + '/' + (ex[u] || 0) + '/best' + Object.keys(p.best || {}).length, 'mc=' + x.mc, 'agg=' + ((days[u] || 0) - x.n), 'dup=' + x.dup, bad ? 'BADPROG' : '', 'seen=' + Utilities.formatDate(new Date(+r[3]), TZ, 'dd.MM HH:mm')].join(' ')); });
+}
