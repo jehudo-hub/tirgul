@@ -148,8 +148,27 @@ var API_ = {
     var u = user_(q.id), z = String(q.z || ''), n = +q.n || 0, g = Math.max(0, Math.min(100, +q.g || 0)), F = {}; try { agg_(false); } catch (_) {}
     rows_('Exams').forEach(function (r) { if (r[3] === z && +r[5] === n && (!F[r[2]] || r[0] < F[r[2]][0])) F[r[2]] = [+r[0], +r[4]]; });
     var me = F[u.row] ? F[u.row][1] : g; delete F[u.row];
-    var k = Object.keys(F), o = { k: k.length, me: me }; if (k.length < 3) return o;
+    var l = last100_(u.row), k = Object.keys(F), o = { k: k.length, me: me, my: [l.length, l.length ? Math.round(l.reduce(function (a, x) { return a + x; }, 0) / l.length) : 0] }; if (k.length < 3) return o;
     o.avg = Math.round(k.reduce(function (a, x) { return a + F[x][1]; }, 0) / k.length); o.lt = k.filter(function (x) { return F[x][1] < me; }).length; return o;
+  },
+  // הסטטיסטיקה שלי: רק הנתונים של מי ששואל, וממוצע הכיתה בלי שמות. בלי מגה קוד
+  mine: function (q) {
+    var u = user_(q.id); try { agg_(false); } catch (_) {}
+    var td = day_(Date.now()), P = { d: td, w: week_(td), m: Math.floor(td / 100) * 100 + 1, a: 0 }, D = {}, X = {}, G = {}, start = td;
+    Object.keys(P).forEach(function (p) { G[p] = { u: {}, q: 0, f: 0, p: 0, x: 0 }; });
+    rows_('Days').forEach(function (r) {
+      if (!r[3] || isMc_(r[2])) return; var d = +r[0]; if (d < start) start = d;
+      if (+r[1] === u.row) { var x = D[d] = D[d] || [d, 0, 0, 0, 0]; x[1] += r[3]; x[2] += r[7]; x[3] += r[8]; }
+      Object.keys(P).forEach(function (p) { if (d < P[p]) return; var g = G[p]; g.u[r[1]] = 1; g.q += r[3]; g.f += r[7]; g.p += r[8]; });
+    });
+    rows_('Exams').forEach(function (r) {
+      if (/^mc_/.test(r[3])) return; var d = +r[1];
+      if (+r[2] === u.row) X[d] = (X[d] || 0) + 1;
+      Object.keys(P).forEach(function (p) { if (d >= P[p]) G[p].x++; });
+    });
+    Object.keys(X).forEach(function (d) { (D[d] = D[d] || [+d, 0, 0, 0, 0])[4] = X[d]; });
+    var c = {}; Object.keys(P).forEach(function (p) { var g = G[p], n = Object.keys(g.u).length; c[p] = n < 5 ? null : [Math.round(g.q / n), g.f ? Math.round(g.p / g.f) : null, Math.round(g.f / n), Math.round(g.x / n * 10) / 10]; });
+    return { today: td, start: start, d: Object.keys(D).sort().map(function (k) { return D[k]; }), c: c };
   },
   pair: function (q) { var u = user_(q.id), code = rnd_(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); CacheService.getScriptCache().put('pc' + code, u.id, 900); return { code: code }; },
   use: function (q) {
@@ -250,7 +269,7 @@ function play_(R, full, tabs) {
         if (full) {
           H.row([d, dh[1]], [0])[2]++;
           var b = Q.row([w, id, clean(e[3]) || 'v'], [0, 0, 0, 0, '{}', 0]); b[3]++; b[4] += pts; if (first) { b[5]++; b[6] += pts; } b[8] += sec;
-          if (pts < 100 && e[5] != null && e[5] !== '') { var g = JSON.parse(b[7] || '{}'); String(e[5]).split(',').slice(0, 8).forEach(function (k) { if (/^[wm]?\d$/.test(k)) g[k] = (g[k] || 0) + 1; }); b[7] = JSON.stringify(g); }
+          if (first && pts < 100 && e[5] != null && e[5] !== '') { var g = JSON.parse(b[7] || '{}'); String(e[5]).split(',').slice(0, 8).forEach(function (k) { if (/^[wm]?\d$/.test(k)) g[k] = (g[k] || 0) + 1; }); b[7] = JSON.stringify(g); }
         }
       } else if (e[0] === 't') { var s2 = clean(e[2]) || 'XX'; D.row([d, u, s2], [0, 0, 0, 0, 0, 0])[6] += num_(e[3], 0, 3600); }
       else if (e[0] === 'x') {
@@ -285,6 +304,8 @@ function table_() {
   var uq = sh_('UQ'), ql = uq.getMaxColumns() < 4 ? 0 : uq.getLastRow(); if (ql > 1) uq.getRange(2, 4, ql - 1, 1).getValues().forEach(function (r, i) { var s = String(r[0]); if (s.length < 2 || !T.n[i + 2]) return; var l = s.slice(1).split(','), t = 0; l.forEach(function (x) { t += +x; }); T.l[i + 2] = [l.length, t]; });
   var j = JSON.stringify(T); if (j.length < 95000) c.put('T6', j, 300); return T;
 }
+function isMc_(s) { return /^M[CEH]$/.test(s); }
+function last100_(row) { var s = sh_('UQ'); if (row > s.getMaxRows()) return []; var v = String(s.getRange(row, 4).getValue()); return v.length < 2 ? [] : v.slice(1).split(',').map(Number); }
 function list_(T, per, sub, m) {
   var L = []; Object.keys(T[per]).forEach(function (u) {
     var x = T[per][u][sub]; if (!x) return; var v = m < 3 ? x[m] : m === 3 ? (x[4] >= 3 ? Math.round(x[3] / x[4] * 10) / 10 : 0) : (x[6] >= 3 ? Math.round(x[5] / x[6] * 10) / 10 : 0);
