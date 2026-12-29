@@ -13,7 +13,7 @@ var HEAD = {
   Exams: ['זמן','יום','משתמש','מבחן','ציון','שאלות','שניות','נושא','פעם ראשונה'],
   QS: ['שבוע','שאלה','גרסה','תשובות','נקודות','ראשון','נקודות ראשון','טעויות','שניות'],
   Hours: ['יום','שעה','תשובות'],
-  Reports: ['זמן','שאלה','גרסה','סיבה','פירוט','חתימה','טופל']
+  Reports: ['זמן','שאלה','גרסה','סיבה','פירוט','חתימה','טופל','כינוי']
 };
 
 // חשוב: לא למיין ולא למחוק שורות בלשונית Users. מספר השורה הוא המזהה של המשתמש בכל שאר הלשוניות.
@@ -202,7 +202,7 @@ var API_ = {
     var us = sh_('Users'), ul = us.getLastRow(), U = ul > 1 ? us.getRange(2, 1, ul - 1, 5).getValues() : [], n = {}; U.forEach(function (r, i) { if (!r[4]) n[i + 2] = [r[1], day_(+r[2]), +r[3]]; });
     return { now: Date.now(), today: day_(Date.now()), users: n, days: rows_('Days'), exams: rows_('Exams').map(function (r) { return r.slice(1); }), qs: rows_('QS'), hours: rows_('Hours'), reps: reps_() };
   },
-  // דיווח על שאלה: בלי שם. החתימה רק מונעת דיווח כפול של אותו אדם על אותה שאלה
+  // דיווח על שאלה. הכינוי נשמר רק כשהדף הודיע על כך למדווח (nk). בלי nk הדיווח נשאר בלי כינוי. החתימה מונעת דיווח כפול
   rep: function (q) {
     var u = user_(q.id), id = String(q.q || ''), v = String(q.v || 'v').slice(0, 12), r = Math.floor(+q.r), t = String(q.t || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 200);
     if (!/^[A-Za-z][A-Za-z0-9_\-]{0,23}$/.test(id) || !/^[A-Za-z0-9]{1,12}$/.test(v) || !(r >= 0 && r <= 3)) fail_('bad');
@@ -211,7 +211,7 @@ var API_ = {
     return lock_(15000, function () {
       var s = repSheet_(), R = rows_('Reports'); if (R.length >= 5000) fail_('full');
       if (R.some(function (x) { return String(x[5]) === '~' + sig; })) fail_('dup');
-      s.appendRow([Date.now(), '~' + id, '~' + v, r, '~' + t, '~' + sig, 0]); return { ok: 1 };
+      s.appendRow([Date.now(), '~' + id, '~' + v, r, '~' + t, '~' + sig, 0, q.nk === 1 ? '~' + u.nick : '']); return { ok: 1 };
     });
   },
   reps: function (q) { auth_(q); var k = {}; reps_().forEach(function (r) { if (!r[5]) k[r[1]] = 1; }); return { n: Object.keys(k).length }; },
@@ -224,9 +224,11 @@ function auth_(q) {
   var v = /^[a-z0-9]{40}$/.test(String(q.tok)) && PropertiesService.getScriptProperties().getProperty('t_' + q.tok);
   if (!v || +v.split('|')[0] < Date.now() || v.split('|')[1] !== hash_(pass_())) fail_('auth');
 }
-function repSheet_() { var s = sh_('Reports'); if (!s) { s = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Reports'); s.getRange(1, 1, 1, HEAD.Reports.length).setValues([HEAD.Reports]).setFontWeight('bold'); s.setFrozenRows(1); } return s; }
-// [זמן, שאלה, גרסה, סיבה, פירוט, טופל]
-function reps_() { return sh_('Reports') ? rows_('Reports').map(function (r) { return [+r[0], String(r[1]).slice(1), String(r[2]).slice(1), +r[3], String(r[4]).slice(1), +r[6] || 0]; }) : []; }
+function repSheet_() { var s = sh_('Reports'); if (!s) { s = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Reports'); s.getRange(1, 1, 1, HEAD.Reports.length).setValues([HEAD.Reports]).setFontWeight('bold'); s.setFrozenRows(1); }
+  var w = HEAD.Reports.length, m = s.getMaxColumns(); if (m < w) s.insertColumnsAfter(m, w - m);
+  if (s.getRange(1, w).getValue() !== HEAD.Reports[w - 1]) s.getRange(1, w).setValue(HEAD.Reports[w - 1]); return s; }
+// [זמן, שאלה, גרסה, סיבה, פירוט, טופל, כינוי]
+function reps_() { return sh_('Reports') && repSheet_() ? rows_('Reports').map(function (r) { return [+r[0], String(r[1]).slice(1), String(r[2]).slice(1), +r[3], String(r[4]).slice(1), +r[6] || 0, String(r[7] || '').slice(1)]; }) : []; }
 function pass_() { return String(sh_('הגדרות').getRange('B1').getValue()).trim(); }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 
