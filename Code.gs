@@ -75,24 +75,51 @@ function saveProg_(row, p, pv) {
   sh_('Users').getRange(row, 6, 1, PCOLS + 1).setValues([[pv].concat(a)]);
 }
 
+/* ---------- סיסמה של 4 ספרות ----------
+   k_<ספרות> = המזהה של המשתמש, c_<מזהה> = הספרות שלו. נשמר ב־Script Properties ולא בגיליון */
+var PRES = { '0000': 1 }; // שמורות, אף אחד לא יכול לבחור אותן
+function pcode_(x) { x = String(x == null ? '' : x); if (!/^\d{4}$/.test(x)) fail_('pin'); return x; }
+function hasPin_(id) { return PropertiesService.getScriptProperties().getProperty('c_' + id) ? 1 : 0; }
+function pinId_(code) { var id = PropertiesService.getScriptProperties().getProperty('k_' + code); if (!id) return null; try { return user_(id); } catch (e) { if (e && e.code === 'nouser') return null; throw e; } }
+// לקרוא רק מתוך lock_
+function setPin_(id, code) {
+  var P = PropertiesService.getScriptProperties(), o = pinId_(code); if (PRES[code] || (o && o.id !== id)) fail_('taken');
+  var was = P.getProperty('c_' + id); if (was && was !== code) P.deleteProperty('k_' + was);
+  P.setProperty('k_' + code, id); P.setProperty('c_' + id, code);
+}
+// ניסיונות שגויים: עד 5 לכל מכשיר ועד 80 לכולם ב־10 דקות
+function find_(q) {
+  var c = CacheService.getScriptCache(), dk = 'pw' + (/^[a-z][a-z0-9]{0,11}$/.test(String(q.d)) ? q.d : 'x'), n = +c.get(dk) || 0, g = +c.get('pwg') || 0;
+  if (n >= 5 || g >= 80) fail_('wait');
+  var u = pinId_(pcode_(q.pin)); if (u) return u;
+  c.put(dk, String(n + 1), 600); c.put('pwg', String(g + 1), 600); fail_('nopin');
+}
+
 var API_ = {
-  reg: function () {
+  pin: function (q) { var code = pcode_(q.pin), u = user_(q.id); return lock_(15000, function () { setPin_(u.id, code); return { ok: 1, pn: 1 }; }); },
+  who: function (q) { return { nick: find_(q).nick }; },
+  enter: function (q) { var u = find_(q); return { id: u.id, nick: u.nick }; },
+  // d ו־pin: הרשמה עם סיסמה. ניסיון חוזר מאותו מכשיר אחרי ניתוק מקבל את אותו שם ולא "תפוס"
+  reg: function (q) {
+    var code = q && q.pin != null ? pcode_(q.pin) : null, dk = 'rd' + (q && /^[a-z][a-z0-9]{0,11}$/.test(String(q.d)) ? q.d : '');
     return lock_(15000, function () {
+      if (code) { var o = pinId_(code); if (o && dk !== 'rd' && CacheService.getScriptCache().get(dk) === o.id) return { id: o.id, nick: o.nick, pn: 1 }; if (o || PRES[code]) fail_('taken'); }
       var rc = CacheService.getScriptCache(), rk = 'rg' + Math.floor(Date.now() / 36e5), rn = +rc.get(rk) || 0; if (rn >= 200) fail_('wait'); rc.put(rk, String(rn + 1), 3700);
       var s = sh_('Users'), n = s.getLastRow(); if (n > MAXU) fail_('full');
       var used = {}; if (n > 1) s.getRange(2, 2, n - 1, 1).getValues().forEach(function (r) { used[r[0]] = 1; });
       var nick, k = 0; do { nick = WORDS[Math.floor(Math.random() * WORDS.length)] + ' ' + (10 + Math.floor(Math.random() * (k++ > 60 ? 990 : 90))); } while (used[nick]);
       var id = 'u' + rnd_(24, 'abcdefghijkmnpqrstuvwxyz23456789'), t = Date.now();
       s.appendRow([id, nick, t, t, '', 0]);
-      return { id: id, nick: nick };
+      if (code) { SpreadsheetApp.flush(); setPin_(id, code); if (dk !== 'rd') rc.put(dk, id, 21600); }
+      return { id: id, nick: nick, pn: code ? 1 : 0 };
     });
   },
   get: function (q) {
     var u = user_(q.id);
-    return { id: u.id, nick: u.nick, p: prog_(u.row), pv: u.pv, rank: rank_(u.row), tp: top3_(u.row) };
+    return { id: u.id, nick: u.nick, pn: hasPin_(u.id), p: prog_(u.row), pv: u.pv, rank: rank_(u.row), tp: top3_(u.row) };
   },
   ev: function (q) {
-    var u = user_(q.id), r = { id: u.id, nick: u.nick, pv: u.pv }, now = Date.now();
+    var u = user_(q.id), r = { id: u.id, nick: u.nick, pv: u.pv, pn: hasPin_(u.id) }, now = Date.now();
     if (Array.isArray(q.ev) && q.ev.length) {
       if (!/^[a-z][a-z0-9]{0,11}$/.test(String(q.d))) fail_('dev');
       var ev = q.ev.slice(0, 150).filter(function (e) { return Array.isArray(e) && e.length < 12 && e.every(function (x) { return x === null || typeof x === 'number' || (typeof x === 'string' && x.length < 60); }); }), j = JSON.stringify(ev); if (j.length > 40000) fail_('big');
@@ -103,7 +130,10 @@ var API_ = {
       lock_(10000, function () {
         var cur = +sh_('Users').getRange(u.row, 6).getValue() || 0;
         if (cur !== (+q.pv || 0) || q.id !== u.id) { r.conf = 1; r.p = prog_(u.row); r.pv = cur; }
-        else { saveProg_(u.row, q.p, cur + 1); r.pv = cur + 1; r.saved = 1; }
+        else {
+          // דף ישן שעוד פתוח לא מכיר את ההתקדמות במגה קוד: שומרים את מה שכבר נשמר
+          if (q.p.indexOf('"megakod1"') < 0) { var op = prog_(u.row); if (op.indexOf('"megakod1"') >= 0) try { var np = JSON.parse(q.p); np.megakod1 = JSON.parse(op).megakod1; np = JSON.stringify(np); if (np.length <= PCOLS * CH) q.p = np; } catch (_) {} }
+          saveProg_(u.row, q.p, cur + 1); r.pv = cur + 1; r.saved = 1; }
       });
     }
     try { var cc = CacheService.getScriptCache(), fx = Array.isArray(q.ev) && q.ev.some(function (e) { return e && e[0] === 'x'; }) && !cc.get('ax'); if (fx) cc.put('ax', '1', 3); agg_(fx); } catch (_) {}
@@ -186,7 +216,9 @@ var API_ = {
       var L = sh_('Log'), n = L.getLastRow();
       if (n > 1) { var R = L.getRange(2, 2, n - 1, 1), v = R.getValues(); v.forEach(function (x) { if (x[0] === a.row) x[0] = b.row; }); R.setValues(v); }
       rebuild_(a.row, b.row); sh_('Users').getRange(a.row, 5).setValue(b.id); SpreadsheetApp.flush(); P.deleteProperty('dirty'); CacheService.getScriptCache().remove('T6');
-      return { id: b.id, nick: b.nick };
+      // הסיסמה: של השם שנשאר. אם לו אין, עוברת אליו הסיסמה של השם שהתמזג
+      var ca = P.getProperty('c_' + a.id); if (ca) { P.deleteProperty('c_' + a.id); if (hasPin_(b.id)) P.deleteProperty('k_' + ca); else { P.setProperty('k_' + ca, b.id); P.setProperty('c_' + b.id, ca); } }
+      return { id: b.id, nick: b.nick, pn: hasPin_(b.id) };
     });
   },
   login: function (q) {
