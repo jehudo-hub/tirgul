@@ -8,7 +8,12 @@ const P={asthma:"אסטמה",copd:"COPD",ana:"אנפילקסיס",loc:"שינו�
 const LV=["","מתחילים","בינוני","קשה"],M=document.getElementById("m"),still=matchMedia("(prefers-reduced-motion:reduce)");
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let st={best:{},seen:{},mode:"learn"};try{st=Object.assign(st,JSON.parse(localStorage.getItem("megakod1"))||{})}catch(_){}
-const save=()=>{try{localStorage.setItem("megakod1",JSON.stringify(st))}catch(_){}};
+// tg_dev מתחלף רק ביציאה מהמכשיר: אז מתחילים מחדש ולא כותבים את ההתקדמות הקודמת. לפני כל שמירה מצרפים תוצאות שהגיעו ממכשיר אחר
+let gone=false;const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},dv=rd("tg_dev"),
+ left=()=>{if(!gone&&dv&&rd("tg_dev")!==dv){gone=true;location.reload()}return gone},
+ mix=()=>{const o=rd("megakod1");if(!o)return;for(const k in o.best||{})st.best[k]=Math.max(st.best[k]??-1,o.best[k]);for(const k in o.seen||{})st.seen[k]=[...new Set([...(st.seen[k]||[]),...o.seen[k]])]};
+addEventListener("storage",e=>{if(e.key===null||e.key==="tg_dev")left();else if(e.key==="megakod1"&&!left())mix()});
+const save=()=>{if(left())return;mix();try{localStorage.setItem("megakod1",JSON.stringify(st))}catch(_){}};
 /* קל: הסבר אחרי כל החלטה. קשה: תשובות בסוף כל שלב, ותמיד אחרי אבחנה */
 /* סדר הקריאות ברשימה. המספר של כל קריאה קבוע */
 const ORD=["vas","as1","gib","pst","opi","hv","ana","her","hyp","tia","fb","drk","dka","tor","cop","ort","sei","ren","pe","epi","sep","smk","str","org","hsp","as2","cru"],lvl=m=>CASES.filter(c=>mo(c)===m).sort((a,b)=>(ORD.indexOf(a.id)+99)%99-(ORD.indexOf(b.id)+99)%99),num=c=>lvl(mo(c)).indexOf(c)+1;
@@ -73,7 +78,7 @@ s5:["5 החלטות נכונות ברצף. השותף מתחיל לרשום.","5
 let tt;const toast=s=>{let t=document.getElementById("tst2");if(!t){t=document.createElement("div");t.id="tst2";t.setAttribute("role","status");t.onclick=()=>t.classList.remove("on");document.body.append(t)}t.textContent=s;void t.offsetWidth;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),Math.min(11000,Math.max(6000,3500+s.length*90)))};
 let rowN=0;const clockJoke=()=>{const h=new Date().getHours(),d=new Date().toDateString(),k=h>=23||h<4?"night":h<7?"morn":"";if(k&&st.jk!==d+k){st.jk=d+k;save();toast(any(JK[k]))}};
 const hush=()=>{const t=document.getElementById("tst2");t&&t.classList.remove("on")};const SITE=!!window.MCSITE;let tq=Date.now();
-const evq=e=>{if(!SITE)return;try{const q=JSON.parse(localStorage.getItem("tg_mcq")||"[]");q.push(e);localStorage.setItem("tg_mcq",JSON.stringify(q.slice(-600)));if(SITE){clearTimeout(tm);tm=setTimeout(flush,15000)}}catch(_){}};
+const evq=e=>{if(!SITE||left())return;try{const q=JSON.parse(localStorage.getItem("tg_mcq")||"[]");q.push(e);localStorage.setItem("tg_mcq",JSON.stringify(q.slice(-600)));if(SITE){clearTimeout(tm);tm=setTimeout(flush,15000)}}catch(_){}};
 /* שליחה ישר מהמגה קוד, באותו תור ובאותו מספור של האתר (tg_out, tg_pend, tg_seq). השרת מתעלם ממנה שהגיעה פעמיים, ולכן אפשר לשלוח שוב בלי לספור כפול */
 const API="https://script.google.com/macros/s/AKfycbxPcrp5Yq733EJ7-bC4hiFGPO2kWEydbYX7xncUsRR1mNMs3R_qQF6L4_d2W5bKBiYS/exec",ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("tg_"+k)||"null");v===null?localStorage.removeItem("tg_"+k):localStorage.setItem("tg_"+k,JSON.stringify(v))}catch(_){return null}};let bz=false,tm=0;
 async function flush(){if(!SITE||bz)return;const id=ls("id"),d=ls("dev");if(!id||!d)return;bz=true;let more=false;try{const m=ls("mcq");if(Array.isArray(m)&&m.length){ls("mcq",null);ls("out",(ls("out")||[]).concat(m).slice(-6000));ls("mcd",1)}
